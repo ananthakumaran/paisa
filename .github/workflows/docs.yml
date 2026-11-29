@@ -1,10 +1,7 @@
 name: Docs
 
 on:
-  push:
-    branches:
-      - docs/*
-      # - master
+  workflow_dispatch:
 
 jobs:
   publish:

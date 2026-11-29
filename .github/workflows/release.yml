@@ -1,13 +1,10 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing version tag to release (for example v0.8.1)"
+        description: "Existing version tag to build and release (for example v0.8.4.1)"
         required: true
         type: string
 

@@ -1,17 +1,20 @@
 name: Windows Release
 
 on:
-  push:
-    branches:
-      - ci/windows-*
-    tags:
-      - '*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing version tag to build (for example v0.8.4.1)"
+        required: true
+        type: string
 
 jobs:
   windows-binary:
     runs-on: windows-2022
     steps:
-    - uses: actions/checkout@v2.4.0
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.tag }}
     - uses: actions/setup-node@v3
       with:
         node-version: 24
@@ -38,6 +41,7 @@ jobs:
     - name: Release
       uses: softprops/action-gh-release@v1
       with:
+        tag_name: ${{ inputs.tag }}
         draft: true
         files: |
           paisa-*

@@ -6,7 +6,6 @@
   import _ from "lodash";
   import * as toast from "bulma-toast";
   import { refresh } from "../../../../store";
-  import { sync } from "$lib/sync";
 
   let lastConfig: UserConfig;
   let config: UserConfig;
@@ -53,8 +52,6 @@
           message: `Saved config`,
           type: "is-success"
         });
-
-        await sync({ journal: true });
       }
     } finally {
       isLoading = false;
@@ -72,9 +69,10 @@
           <div class="box px-3" style="max-width: 1024px;">
             <article class="message">
               <div class="message-body">
-                Prices are <b>not</b> automatically updated after config change. Use the menu at the
-                top right corner to update prices. If the journal failed to sync due to any issues, fix
-                the issues and use the menu to sync again.
+                Saving configuration or journal files does not rebuild the Paisa database. Use
+                <b>Sync Journal</b> in the menu after changes that should appear in reports. Prices
+                are not automatically updated after a config change; use <b>Update Prices</b> in the
+                menu to fetch them.
               </div>
             </article>
 

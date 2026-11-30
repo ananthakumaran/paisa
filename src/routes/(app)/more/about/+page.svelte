@@ -41,9 +41,13 @@
       <div class="column is-12">
         <div class="box has-text-centered px-3 mx-auto" style="max-width: 400px;">
           <div><Logo size={128} /></div>
+          <div class="is-flex is-justify-content-flex-end is-align-items-center is-size-7 has-text-grey">
+            <span class="icon is-small mr-1"><i class="fas fa-code-branch" /></span>
+            <span>by Deb426</span>
+          </div>
           <div class="is-size-3 is-primary-color">Paisa</div>
           <div>
-            Version: <b>0.8.5.1</b>
+            Version: <b>0.8.5.3</b>
           </div>
         </div>
 

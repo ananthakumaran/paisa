@@ -43,6 +43,9 @@ interface UserConfig {
 
 interface Runtime {
   BrowserOpenURL: (url: string) => void;
+  WindowFullscreen?: () => void;
+  WindowUnfullscreen?: () => void;
+  WindowIsFullscreen?: () => Promise<boolean>;
 }
 
 // eslint-disable-next-line no-var

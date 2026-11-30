@@ -2,6 +2,11 @@
 
 ### Unreleased
 
+### 0.8.5.3 (2026-11-30)
+
+* Add fullscreen control to the actions menu and align the theme switch with the other menu rows.
+* Add fork attribution to the About page and update the app version.
+
 ### 0.8.5.1 (2026-11-30)
 
 * Add direct Ledger Editor access, shrink the navigation actions, and make the full theme menu item clickable.

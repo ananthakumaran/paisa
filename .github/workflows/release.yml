@@ -1,24 +1,32 @@
 name: Release
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing version tag to build and release (for example v0.8.4.1)"
+        description: "Existing version tag to build and release (for example v0.8.5.3)"
         required: true
         type: string
+      build_cli:
+        description: "Also build and publish the CLI packages"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
   packages: write
 
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Build and publish Linux desktop, CLI and Docker
+  ubuntu:
+    name: Build Ubuntu desktop and Docker
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
@@ -71,46 +79,42 @@ jobs:
           nix-build ledger.nix
           install -m 0755 ./result/bin/ledger internal/binary/ledger
 
-      - name: Build Linux desktop application
+      - name: Build Ubuntu desktop application
         run: |
           cd desktop
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.3
           wails build -tags webkit2_41
           test -x build/bin/Paisa
 
-      - name: Build Linux CLI
+      - name: Build CLI package (manual opt-in)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_cli }}
         env:
           CGO_ENABLED: "1"
         run: |
           mkdir -p dist
           go build -trimpath -ldflags="-s -w" -o dist/paisa-cli .
 
-      - name: Package Debian desktop application
+      - name: Package Ubuntu desktop application
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            VERSION="${{ inputs.tag }}"
-            VERSION="${VERSION#v}"
-          fi
-
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          VERSION="${TAG#v}"
           PKG="dist/paisa-desktop"
+          mkdir -p dist
           cp -a desktop/build/linux "$PKG"
           install -m 0755 desktop/build/bin/Paisa "$PKG/usr/local/bin/Paisa"
           install -m 0644 desktop/build/appicon.png "$PKG/usr/share/icons/hicolor/512x512/apps/paisa.png"
-
           sed -i "s/^Version:.*/Version: ${VERSION}/" "$PKG/DEBIAN/control"
           dpkg-deb --root-owner-group --build "$PKG" "dist/paisa_${VERSION}_amd64.deb"
 
-      - name: Package Debian CLI
+      - name: Package CLI for Ubuntu (manual opt-in)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_cli }}
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            VERSION="${{ inputs.tag }}"
-            VERSION="${VERSION#v}"
-          fi
-
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          VERSION="${TAG#v}"
           PKG="dist/paisa-cli-package"
           mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/doc/paisa-cli"
           install -m 0755 dist/paisa-cli "$PKG/usr/bin/paisa-cli"
@@ -160,46 +164,141 @@ jobs:
 
       - name: Export Docker image for release download
         run: |
-          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_REF_NAME}"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${{ inputs.tag }}"
-          fi
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${TAG}"
           docker pull "$IMAGE"
-          docker save "$IMAGE" | gzip > "dist/paisa-docker-image.tar.gz"
+          docker save "$IMAGE" | gzip > dist/paisa-docker-image.tar.gz
 
       - name: Prepare release notes
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
-          fi
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          VERSION="${TAG#v}"
           cat > dist/release-notes.md <<EOF
           ## Downloads
 
-          - **Paisa Desktop (Debian / Ubuntu, amd64):** `paisa_${TAG#v}_amd64.deb`
-          - **Paisa CLI (Debian / Ubuntu, amd64):** `paisa-cli_${TAG#v}_amd64.deb`
-          - **Docker image archive:** `paisa-docker-image.tar.gz`
-
-          Install either Debian package with `sudo apt install ./PACKAGE.deb`.
-
-          ## Docker image
-
-          The image is also published to GitHub Container Registry:
-
-          `docker pull ghcr.io/${GITHUB_REPOSITORY,,}:${TAG}`
-
-          `latest` is updated for each release.
+          - Paisa Desktop for Ubuntu (amd64): paisa_${VERSION}_amd64.deb
+          - Paisa Desktop for Windows (amd64): paisa-app-windows-amd64.exe
+          - Docker image archive: paisa-docker-image.tar.gz
           EOF
+          if [ -f "dist/paisa-cli_${VERSION}_amd64.deb" ]; then
+            cat >> dist/release-notes.md <<EOF
+          - Paisa CLI for Ubuntu (amd64): paisa-cli_${VERSION}_amd64.deb
+          EOF
+          fi
+          if [ -f dist/paisa-cli-windows-amd64.exe ]; then
+            cat >> dist/release-notes.md <<EOF
+          - Paisa CLI for Windows (amd64): paisa-cli-windows-amd64.exe
+          EOF
+          fi
+          cat >> dist/release-notes.md <<EOF
+
+          Install the Debian package with: sudo apt install ./PACKAGE.deb
+
+          Docker image on GitHub Container Registry:
+          docker pull ghcr.io/${GITHUB_REPOSITORY,,}:${TAG}
+
+          The latest tag is updated for each release.
+          EOF
+
+      - name: Upload Ubuntu release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-assets
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  windows:
+    name: Build Windows desktop
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Install Windows build tools
+        run: |
+          choco install sqlite --yes
+          choco install wget --yes
+          choco install nsis --yes
+
+      - name: Build frontend and bundle Ledger
+        shell: pwsh
+        run: |
+          npm ci
+          npm run build
+          Invoke-WebRequest -Uri https://github.com/FullofQuarks/Windows-Ledger-Binaries/releases/download/v3.3.2/ledger.exe -OutFile ledger.exe
+          Copy-Item ledger.exe internal/binary/ledger
+
+      - name: Build CLI executable (manual opt-in)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_cli }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          go build -trimpath -ldflags="-s -w" -o dist/paisa-cli-windows-amd64.exe .
+
+      - name: Build Windows desktop installer
+        shell: pwsh
+        run: |
+          $env:PATH += ";C:\Program Files (x86)\NSIS\Bin"
+          Push-Location desktop
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.3
+          wails build -tags webkit2_40 -nsis -webview2 embed
+          Pop-Location
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item .\desktop\build\bin\paisa-amd64-installer.exe .\dist\paisa-app-windows-amd64.exe
+
+      - name: Upload Windows release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-assets
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish GitHub Release
+    needs: [ubuntu, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Ubuntu release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: ubuntu-assets
+          path: dist
+
+      - name: Download Windows release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-assets
+          path: dist
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          VERSION="${TAG#v}"
+          ASSETS=("dist/paisa_${VERSION}_amd64.deb" "dist/paisa-app-windows-amd64.exe" "dist/paisa-docker-image.tar.gz")
+          if [ -f "dist/paisa-cli_${VERSION}_amd64.deb" ]; then
+            ASSETS+=("dist/paisa-cli_${VERSION}_amd64.deb")
           fi
-          ASSETS=(dist/paisa_[0-9]*_amd64.deb dist/paisa-cli_*_amd64.deb dist/paisa-docker-image.tar.gz)
+          if [ -f dist/paisa-cli-windows-amd64.exe ]; then
+            ASSETS+=("dist/paisa-cli-windows-amd64.exe")
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
             gh release edit "$TAG" --title "Paisa $TAG" --notes-file dist/release-notes.md

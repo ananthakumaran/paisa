@@ -4,46 +4,85 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing version tag to build (for example v0.8.4.1)"
+        description: "Existing version tag to build (for example v0.8.5.3)"
         required: true
         type: string
+      build_cli:
+        description: "Also build and publish the CLI executable"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
 
 jobs:
   windows-binary:
     runs-on: windows-2022
     steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ inputs.tag }}
-    - uses: actions/setup-node@v3
-      with:
-        node-version: 24
-        cache: npm
-    - uses: actions/setup-go@v4
-      with:
-        go-version: '1.26.6'
-    - run: |
-        choco install sqlite
-        choco install wget
-        choco install nsis
-        npm install
-        npm run build
-        wget https://github.com/FullofQuarks/Windows-Ledger-Binaries/releases/download/v3.3.2/ledger.exe
-        cp ledger.exe internal/binary/ledger
-        go build
-        cp paisa.exe paisa-cli-windows-amd64.exe
-        $env:PATH += ";C:\Program Files (x86)\NSIS\Bin"
-        cd desktop
-        go install github.com/wailsapp/wails/v2/cmd/wails@latest
-        wails build -tags webkit2_40 -nsis -webview2 embed
-        cd ..
-        cp .\desktop\build\bin\paisa-amd64-installer.exe paisa-app-windows-amd64.exe
-    - name: Release
-      uses: softprops/action-gh-release@v1
-      with:
-        tag_name: ${{ inputs.tag }}
-        draft: true
-        files: |
-          paisa-*
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+
+      - name: Install Windows build tools
+        run: |
+          choco install sqlite --yes
+          choco install wget --yes
+          choco install nsis --yes
+
+      - name: Build frontend and bundle Ledger
+        shell: pwsh
+        run: |
+          npm ci
+          npm run build
+          Invoke-WebRequest -Uri https://github.com/FullofQuarks/Windows-Ledger-Binaries/releases/download/v3.3.2/ledger.exe -OutFile ledger.exe
+          Copy-Item ledger.exe internal/binary/ledger
+
+      - name: Build CLI executable (manual opt-in)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_cli }}
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          go build -trimpath -ldflags="-s -w" -o dist/paisa-cli-windows-amd64.exe .
+
+      - name: Build Windows desktop installer
+        shell: pwsh
+        run: |
+          $env:PATH += ";C:\Program Files (x86)\NSIS\Bin"
+          Push-Location desktop
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.3
+          wails build -tags webkit2_40 -nsis -webview2 embed
+          Pop-Location
+          Copy-Item .\desktop\build\bin\paisa-amd64-installer.exe .\paisa-app-windows-amd64.exe
+
+      - name: Publish Windows assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          draft: false
+          overwrite_files: true
+          files: |
+            paisa-app-windows-amd64.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Windows CLI asset (manual opt-in)
+        if: ${{ inputs.build_cli }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          draft: false
+          overwrite_files: true
+          files: dist/paisa-cli-windows-amd64.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

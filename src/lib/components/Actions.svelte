@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { sync } from "$lib/sync";
   import { isLoggedIn, isMobile, logout } from "$lib/utils";
   import { refresh } from "../../store";
@@ -28,6 +29,42 @@
   }
 
   let showLogout = isLoggedIn();
+  let isFullscreen = false;
+
+  onMount(() => {
+    const updateFullscreen = () => {
+      isFullscreen = Boolean(document.fullscreenElement);
+    };
+    document.addEventListener("fullscreenchange", updateFullscreen);
+
+    if (typeof runtime !== "undefined" && runtime.WindowIsFullscreen) {
+      runtime.WindowIsFullscreen().then((fullscreen) => (isFullscreen = fullscreen));
+    }
+
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
+  });
+
+  async function toggleFullscreen() {
+    if (typeof runtime !== "undefined" && runtime.WindowFullscreen && runtime.WindowUnfullscreen) {
+      const currentFullscreen = runtime.WindowIsFullscreen
+        ? await runtime.WindowIsFullscreen()
+        : isFullscreen;
+      if (currentFullscreen) {
+        runtime.WindowUnfullscreen();
+        isFullscreen = false;
+      } else {
+        runtime.WindowFullscreen();
+        isFullscreen = true;
+      }
+      return;
+    }
+
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+    }
+  }
 </script>
 
 <div class="dropdown ml-2 is-hoverable {isMobile() ? 'is-left' : 'is-right'}">
@@ -54,6 +91,13 @@
       >
       <hr class="dropdown-divider" />
       <ThemeSwitcher menuItem />
+      <hr class="dropdown-divider" />
+      <a on:click={toggleFullscreen} class="dropdown-item icon-text">
+        <span class="icon is-small">
+          <i class="fas {isFullscreen ? 'fa-compress' : 'fa-expand'}" />
+        </span>
+        <span>{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</span>
+      </a>
       <hr class="dropdown-divider" />
       <a class="dropdown-item icon-text">
         <label for={obscureId} class="cursor-pointer w-full inline-block">

@@ -22,7 +22,7 @@
   type="button"
   on:click={toggle}
   class={menuItem
-    ? "dropdown-item is-flex is-align-items-center is-justify-content-space-between"
+    ? "dropdown-item theme-menu-item is-flex is-align-items-center is-justify-content-space-between"
     : "theme-toggle p-1"}
   title="Switch to {next} mode"
   aria-label="Switch to {next} mode"
@@ -63,15 +63,14 @@
 </button>
 
 <style>
-  .theme-menu-item {
-    background-color: transparent;
+  button.theme-menu-item {
+    width: 100%;
     border: 0;
-    cursor: pointer;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
     text-align: left;
-  }
-
-  .theme-menu-item:hover {
-    background-color: whitesmoke;
-    color: #0a0a0a;
+    cursor: pointer;
   }
 </style>

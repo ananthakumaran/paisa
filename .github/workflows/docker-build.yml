@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Version tag to build and publish (for example v0.8.5.1)"
+        description: "Version tag to build and publish (for example v0.8.5.3)"
         required: true
         type: string
 
@@ -39,6 +39,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=${{ inputs.tag }}
+            type=raw,value=latest
 
       - name: Build image
         uses: docker/build-push-action@v6

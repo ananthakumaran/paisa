@@ -2,8 +2,6 @@
   import { sync } from "$lib/sync";
   import { refresh } from "../../store";
 
-  export let compact = false;
-
   async function syncJournal() {
     try {
       await sync({ journal: true });
@@ -15,10 +13,10 @@
 
 <button
   type="button"
-  class="button {compact ? 'is-small' : 'is-large'} sync-journal-button"
+  class="button is-small sync-journal-button"
   on:click={syncJournal}
 >
-  <span class="icon" class:is-small={compact}>
+  <span class="icon is-small">
     <i class="fa-regular fa-file-lines" />
   </span>
   <span>Sync Journal</span>

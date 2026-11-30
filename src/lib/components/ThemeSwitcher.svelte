@@ -1,6 +1,7 @@
 <script lang="ts">
   import { setColorPreference, themePreference, type ThemePreference } from "$lib/theme";
   import { refresh } from "../../store";
+  export let menuItem = false;
 
   const nextPreference: Record<ThemePreference, ThemePreference> = {
     system: "light",
@@ -20,10 +21,13 @@
 <button
   type="button"
   on:click={toggle}
-  class="theme-toggle p-1"
+  class={menuItem
+    ? "dropdown-item is-flex is-align-items-center is-justify-content-space-between"
+    : "theme-toggle p-1"}
   title="Switch to {next} mode"
   aria-label="Switch to {next} mode"
 >
+  {#if menuItem}<span>Theme</span>{/if}
   {#if $themePreference === "system"}
     <svg
       aria-hidden="true"
@@ -57,3 +61,17 @@
     </svg>
   {/if}
 </button>
+
+<style>
+  .theme-menu-item {
+    background-color: transparent;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .theme-menu-item:hover {
+    background-color: whitesmoke;
+    color: #0a0a0a;
+  }
+</style>

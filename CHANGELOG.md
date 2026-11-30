@@ -2,6 +2,10 @@
 
 ### Unreleased
 
+### 0.8.5.1 (2026-11-30)
+
+* Add direct Ledger Editor access, shrink the navigation actions, and make the full theme menu item clickable.
+
 ### 0.8.5 (2026-11-30)
 
 * Move Sync Journal to the main navigation and the theme switch to the actions menu ([#2](https://github.com/Deb426/paisa/issues/2)).

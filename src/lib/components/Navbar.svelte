@@ -15,6 +15,7 @@
   import { get } from "svelte/store";
   import DateRange from "./DateRange.svelte";
   import SyncJournalButton from "./SyncJournalButton.svelte";
+  import LedgerEditorButton from "./LedgerEditorButton.svelte";
   import MonthPicker from "./MonthPicker.svelte";
   import Logo from "./Logo.svelte";
   import InputRange from "./InputRange.svelte";
@@ -202,7 +203,10 @@
       {/if}
     </a>
     <div class="navbar-item p-1 is-hidden-desktop">
-      <SyncJournalButton compact />
+      <div class="is-flex" style="gap: 0.25rem">
+        <LedgerEditorButton />
+        <SyncJournalButton />
+      </div>
     </div>
     <a
       role="button"
@@ -301,6 +305,9 @@
             </p>
           {/if}
 
+          <p class="control is-hidden-touch">
+            <LedgerEditorButton />
+          </p>
           <p class="control is-hidden-touch">
             <SyncJournalButton />
           </p>

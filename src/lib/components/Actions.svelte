@@ -53,10 +53,7 @@
         <span>Update Mutual Fund Portfolios</span></a
       >
       <hr class="dropdown-divider" />
-      <div class="dropdown-item is-flex is-align-items-center is-justify-content-space-between">
-        <span>Theme</span>
-        <ThemeSwitcher />
-      </div>
+      <ThemeSwitcher menuItem />
       <hr class="dropdown-divider" />
       <a class="dropdown-item icon-text">
         <label for={obscureId} class="cursor-pointer w-full inline-block">

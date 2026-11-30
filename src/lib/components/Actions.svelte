@@ -4,6 +4,7 @@
   import { refresh } from "../../store";
   import { obscure } from "../../persisted_store";
   import { goto } from "$app/navigation";
+  import ThemeSwitcher from "./ThemeSwitcher.svelte";
 
   async function syncWithLoader(request: Record<string, any>) {
     try {
@@ -39,12 +40,6 @@
   </div>
   <div class="dropdown-menu" id="dropdown-menu4" role="menu">
     <div class="dropdown-content">
-      <a on:click={(_e) => syncWithLoader({ journal: true })} class="dropdown-item icon-text">
-        <span class="icon is-small">
-          <i class="fa-regular fa-file-lines" />
-        </span>
-        <span>Sync Journal</span>
-      </a>
       <a on:click={(_e) => syncWithLoader({ prices: true })} class="dropdown-item icon-text">
         <span class="icon is-small">
           <i class="fas fa-dollar-sign" />
@@ -57,6 +52,11 @@
         </span>
         <span>Update Mutual Fund Portfolios</span></a
       >
+      <hr class="dropdown-divider" />
+      <div class="dropdown-item is-flex is-align-items-center is-justify-content-space-between">
+        <span>Theme</span>
+        <ThemeSwitcher />
+      </div>
       <hr class="dropdown-divider" />
       <a class="dropdown-item icon-text">
         <label for={obscureId} class="cursor-pointer w-full inline-block">

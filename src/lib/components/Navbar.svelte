@@ -14,7 +14,7 @@
   import { onMount } from "svelte";
   import { get } from "svelte/store";
   import DateRange from "./DateRange.svelte";
-  import ThemeSwitcher from "./ThemeSwitcher.svelte";
+  import SyncJournalButton from "./SyncJournalButton.svelte";
   import MonthPicker from "./MonthPicker.svelte";
   import Logo from "./Logo.svelte";
   import InputRange from "./InputRange.svelte";
@@ -201,6 +201,9 @@
         <Logo size={22} /><span class="ml-1 is-primary-color">Paisa</span>
       {/if}
     </a>
+    <div class="navbar-item p-1 is-hidden-desktop">
+      <SyncJournalButton compact />
+    </div>
     <a
       role="button"
       tabindex="-1"
@@ -298,8 +301,8 @@
             </p>
           {/if}
 
-          <p class="control">
-            <ThemeSwitcher />
+          <p class="control is-hidden-touch">
+            <SyncJournalButton />
           </p>
           <p class="control">
             <Actions />

@@ -1,6 +1,11 @@
 # CHANGELOG
 
 ### Unreleased
+
+### 0.8.5 (2026-11-30)
+
+* Move Sync Journal to the main navigation and the theme switch to the actions menu ([#2](https://github.com/Deb426/paisa/issues/2)).
+
 ### 0.8.1 (2026-10-05)
 
 * Add System theme mode to the app and documentation, following your device's light/dark preference by default.

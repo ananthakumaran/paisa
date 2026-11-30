@@ -273,6 +273,11 @@ jobs:
     needs: [ubuntu, windows]
     runs-on: ubuntu-latest
     steps:
+      - name: Check out release repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
       - name: Download Ubuntu release assets
         uses: actions/download-artifact@v4
         with:

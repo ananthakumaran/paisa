@@ -157,17 +157,17 @@ public class PaisaService extends Service {
     private void waitForReady(Process process) {
         for (int attempt = 0; attempt < 240 && process.isAlive(); attempt++) {
             if (isReady()) {
-                appendDiagnostic("Paisa responded to /api/ping after approximately " + (attempt / 2) + " seconds.");
+                appendDiagnostic("Paisa responded to /login after approximately " + (attempt / 2) + " seconds.");
                 if (serverProcess == process) setState(true, false, "");
                 return;
             }
             if (attempt > 0 && attempt % 20 == 0) {
-                appendDiagnostic("Still waiting for /api/ping after " + (attempt / 2) + " seconds; server process is alive.");
+                appendDiagnostic("Still waiting for /login after " + (attempt / 2) + " seconds; server process is alive.");
             }
             try { Thread.sleep(500); } catch (InterruptedException error) { Thread.currentThread().interrupt(); return; }
         }
         if (process.isAlive() && serverProcess == process) {
-            appendDiagnostic("Timed out after 120 seconds waiting for http://127.0.0.1:7500/api/ping.");
+            appendDiagnostic("Timed out after 120 seconds waiting for http://127.0.0.1:7500/login.");
             appendDiagnostic("The server may still have been loading the journal; stop and retry after checking these details.");
             serverProcess = null;
             process.destroy();
@@ -180,10 +180,13 @@ public class PaisaService extends Service {
     private boolean isReady() {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL("http://127.0.0.1:7500/api/ping").openConnection();
+            // /api/ping requires X-Auth when the config has user accounts, which makes a
+            // healthy server look unavailable to this unauthenticated startup probe.
+            connection = (HttpURLConnection) new URL("http://127.0.0.1:7500/login").openConnection();
             connection.setConnectTimeout(300);
             connection.setReadTimeout(300);
-            return connection.getResponseCode() == 200;
+            int responseCode = connection.getResponseCode();
+            return responseCode >= 200 && responseCode < 500;
         } catch (Exception ignored) {
             return false;
         } finally {

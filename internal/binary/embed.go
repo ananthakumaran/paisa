@@ -47,6 +47,16 @@ func LedgerBinaryPath() (string, error) {
 		return cachedLedgerBinaryPath, nil
 	}
 
+	if ledgerPath := os.Getenv("PAISA_LEDGER_PATH"); ledgerPath != "" {
+		if info, err := os.Stat(ledgerPath); err != nil {
+			return "", fmt.Errorf("configured Ledger binary %q is unavailable: %w", ledgerPath, err)
+		} else if info.IsDir() || info.Mode()&0111 == 0 {
+			return "", fmt.Errorf("configured Ledger binary %q is not executable", ledgerPath)
+		}
+		cachedLedgerBinaryPath = ledgerPath
+		return ledgerPath, nil
+	}
+
 	path, err := LookPath("ledger")
 	if err == nil {
 		cachedLedgerBinaryPath = path

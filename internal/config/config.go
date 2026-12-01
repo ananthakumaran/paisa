@@ -421,6 +421,10 @@ func GetSheetDir() string {
 }
 
 func GetDBPath() string {
+	if dbPath := os.Getenv("PAISA_DB_PATH"); dbPath != "" {
+		return dbPath
+	}
+
 	if !filepath.IsAbs(config.DBPath) {
 		return filepath.Join(GetConfigDir(), config.DBPath)
 	}

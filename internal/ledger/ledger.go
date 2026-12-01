@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 
 	"strconv"
@@ -56,6 +57,10 @@ type HLedgerCLI struct{}
 type Beancount struct{}
 
 func Cli() Ledger {
+	if runtime.GOOS == "android" {
+		return LedgerCLI{}
+	}
+
 	if config.GetConfig().LedgerCli == "hledger" {
 		return HLedgerCLI{}
 	}

@@ -1,0 +1,28 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "fyi.paisa.host"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "fyi.paisa.host"
+        minSdk 30
+        targetSdk 35
+        versionCode 1
+        versionName "0.1.0"
+    }
+
+    sourceSets {
+        main.jniLibs.srcDirs = ["src/main/jniLibs", "$buildDir/generated/jniLibs"]
+        main.assets.srcDirs = ["src/main/assets", "$buildDir/generated/assets"]
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+            keepDebugSymbols += ["**/*.so"]
+        }
+    }
+}

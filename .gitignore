@@ -9,6 +9,9 @@ web/static
 .DS_Store
 node_modules
 /build
+/dist
+/android/.gradle
+/android/app/build
 /.svelte-kit
 /package
 .env

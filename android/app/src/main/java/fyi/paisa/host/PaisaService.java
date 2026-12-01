@@ -70,7 +70,7 @@ public class PaisaService extends Service {
         }
 
         File server = new File(getApplicationInfo().nativeLibraryDir, "libpaisa.so");
-        File ledger = new File(getApplicationInfo().nativeLibraryDir, "libledger.so");
+        File ledger = new File(getApplicationInfo().nativeLibraryDir, "libledger_cli.so");
         appendDiagnostic("Config: " + configPath);
         appendDiagnostic("Server executable: " + server.getAbsolutePath());
         appendDiagnostic("Ledger executable: " + ledger.getAbsolutePath());

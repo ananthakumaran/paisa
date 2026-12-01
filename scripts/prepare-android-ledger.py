@@ -142,6 +142,10 @@ def main() -> None:
         ledger = source_prefix / "bin/ledger"
         if not ledger.is_file():
             raise RuntimeError("The Termux Ledger package did not contain usr/bin/ledger")
+        ledger_header = subprocess.run(["readelf", "-h", str(ledger)], check=True, capture_output=True, text=True).stdout
+        ledger_program_headers = subprocess.run(["readelf", "-l", str(ledger)], check=True, capture_output=True, text=True).stdout
+        if "Entry point address: 0x0" in ledger_header or "INTERP" not in ledger_program_headers:
+            raise RuntimeError("The Termux Ledger CLI is not a runnable Android executable")
 
         sysroot_lib = source_prefix / "lib"
         so_files = [path for path in sysroot_lib.iterdir() if path.is_file() and re.match(r"^lib.*\.so(?:\..*)?$", path.name)]
@@ -151,11 +155,13 @@ def main() -> None:
             if name not in canonical:
                 canonical[name] = path
 
-        shutil.copyfile(ledger, OUTPUT / "libledger.so")
         for name, source in canonical.items():
             shutil.copyfile(source, OUTPUT / name)
+        # Keep the executable separate from Ledger's own libledger.so shared library.
+        ledger_executable = OUTPUT / "libledger_cli.so"
+        shutil.copyfile(ledger, ledger_executable)
 
-        elf_files = [OUTPUT / "libledger.so", *[OUTPUT / name for name in canonical]]
+        elf_files = [ledger_executable, *[OUTPUT / name for name in canonical]]
         for elf in elf_files:
             dynamic = subprocess.run(["readelf", "-d", str(elf)], check=True, capture_output=True, text=True).stdout
             needed = re.findall(r"Shared library: \[(.*?)\]", dynamic)

@@ -2,6 +2,8 @@ package fyi.paisa.host;
 
 import android.app.Activity;
 import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.net.Uri;
@@ -39,6 +41,7 @@ public class MainActivity extends Activity {
     private Button startButton;
     private Button stopButton;
     private Button openButton;
+    private Button diagnosticsButton;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refreshStatus = new Runnable() {
         @Override public void run() {
@@ -81,6 +84,10 @@ public class MainActivity extends Activity {
         statusText.setTextSize(18);
         statusText.setPadding(0, dp(10), 0, dp(8));
         page.addView(statusText, matchWrap());
+
+        diagnosticsButton = button("View startup diagnostics");
+        diagnosticsButton.setOnClickListener(view -> showDiagnostics());
+        page.addView(diagnosticsButton, matchWrap());
 
         addressText = label();
         addressText.setPadding(0, 0, 0, dp(16));
@@ -256,14 +263,38 @@ public class MainActivity extends Activity {
         if (folderText == null) return;
         String folder = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_FOLDER, null);
         boolean running = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("server_running", false);
+        boolean starting = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("server_starting", false);
         String error = getSharedPreferences(PREFS, MODE_PRIVATE).getString("server_error", "");
+        String serverLog = getSharedPreferences(PREFS, MODE_PRIVATE).getString("server_log", "");
         folderText.setText(folder == null ? "No data folder selected" : "Data folder\n" + folder);
-        statusText.setText(error.isEmpty() ? (running ? "Server is running" : "Server is stopped") : "Server error\n" + error);
+        statusText.setText(!error.isEmpty() ? "Server error\n" + error : (running ? "Server is running" : (starting ? "Starting Paisa server…" : "Server is stopped")));
         addressText.setText(running ? "On this device: http://127.0.0.1:7500\nOn this network: " + lanAddress() : "");
-        startButton.setEnabled(!running);
-        stopButton.setEnabled(running);
+        startButton.setEnabled(!running && !starting);
+        stopButton.setEnabled(running || starting);
         openButton.setEnabled(running);
         chooseButton.setEnabled(!running);
+        diagnosticsButton.setVisibility(serverLog.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void showDiagnostics() {
+        String diagnostics = getSharedPreferences(PREFS, MODE_PRIVATE).getString("server_log", "No server output has been captured yet.");
+        TextView content = new TextView(this);
+        content.setText(diagnostics.isEmpty() ? "No server output has been captured yet." : diagnostics);
+        content.setTextIsSelectable(true);
+        content.setTextSize(13);
+        content.setPadding(dp(18), dp(12), dp(18), dp(12));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Server diagnostics")
+                .setView(scroll)
+                .setNegativeButton("Close", null)
+                .setPositiveButton("Copy", (dialog, which) -> {
+                    ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Paisa Host diagnostics", diagnostics));
+                    showMessage("Diagnostics copied. Review them before sharing; they can include local file paths.");
+                })
+                .show();
     }
 
     private String lanAddress() {

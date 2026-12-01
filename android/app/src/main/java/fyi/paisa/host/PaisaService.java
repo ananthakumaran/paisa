@@ -13,6 +13,7 @@ import android.util.Log;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -25,9 +26,12 @@ public class PaisaService extends Service {
     private static final int NOTIFICATION_ID = 7301;
     private static final String PREFS = "paisa_host";
     private static final String TAG = "PaisaHost";
+    private static final int MAX_DIAGNOSTIC_CHARS = 8000;
 
     private volatile Process serverProcess;
     private volatile boolean stopping;
+    private final Object diagnosticLock = new Object();
+    private final StringBuilder diagnosticLog = new StringBuilder();
 
     @Override
     public void onCreate() {
@@ -55,16 +59,44 @@ public class PaisaService extends Service {
 
     private void startServer(String configPath) {
         if (serverProcess != null && serverProcess.isAlive()) return;
+        resetDiagnostics();
+        appendDiagnostic("Paisa Host startup");
+        appendDiagnostic("Android SDK: " + Build.VERSION.SDK_INT);
         if (configPath == null) {
-            setState(false, "Choose a data folder first.");
+            appendDiagnostic("No config path was provided. Select the Syncthing folder again.");
+            setState(false, false, "Choose a data folder first.");
             stopSelf();
             return;
         }
 
         File server = new File(getApplicationInfo().nativeLibraryDir, "libpaisa.so");
         File ledger = new File(getApplicationInfo().nativeLibraryDir, "libledger.so");
+        appendDiagnostic("Config: " + configPath);
+        appendDiagnostic("Server executable: " + server.getAbsolutePath());
+        appendDiagnostic("Ledger executable: " + ledger.getAbsolutePath());
+        File config = new File(configPath);
+        File folder = config.getParentFile();
+        appendDiagnostic("Config exists/readable: " + config.isFile() + "/" + config.canRead());
+        appendDiagnostic("Data folder exists/readable/writable: " + (folder != null && folder.isDirectory()) + "/" + (folder != null && folder.canRead()) + "/" + (folder != null && folder.canWrite()));
+        if (!config.isFile() || !config.canRead()) {
+            appendDiagnostic("The selected config file is missing or unreadable.");
+            setState(false, false, "Cannot read paisa.yaml. Re-select the data folder and check its permissions.");
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return;
+        }
+        try (FileInputStream ignored = new FileInputStream(config)) {
+            appendDiagnostic("Config file can be opened.");
+        } catch (Exception error) {
+            appendDiagnostic("Opening config failed: " + Log.getStackTraceString(error));
+            setState(false, false, "Cannot read paisa.yaml. See startup diagnostics.");
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return;
+        }
         if (!server.canExecute() || !ledger.canExecute()) {
-            setState(false, "The bundled Android runtime is missing. Reinstall the APK.");
+            appendDiagnostic("Bundled executable check failed (server executable=" + server.canExecute() + ", Ledger executable=" + ledger.canExecute() + ").");
+            setState(false, false, "The bundled Android runtime is missing. Reinstall the APK.");
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
             return;
@@ -72,12 +104,14 @@ public class PaisaService extends Service {
 
         try {
             stopping = false;
-            setState(false, "Starting Paisa…");
+            setState(false, true, "");
+            appendDiagnostic("Starting Go server process.");
             ProcessBuilder builder = new ProcessBuilder(server.getAbsolutePath(), "serve", "--host", "0.0.0.0", "--port", "7500", "--config", configPath);
             builder.redirectErrorStream(true);
             builder.environment().put("PAISA_DB_PATH", new File(getFilesDir(), "paisa.db").getAbsolutePath());
             builder.environment().put("PAISA_LEDGER_PATH", ledger.getAbsolutePath());
             builder.environment().put("LD_LIBRARY_PATH", getApplicationInfo().nativeLibraryDir);
+            appendDiagnostic("Starting Go server process with Ledger mode and private database at " + builder.environment().get("PAISA_DB_PATH") + ".");
             serverProcess = builder.start();
             Process process = serverProcess;
 
@@ -85,7 +119,8 @@ public class PaisaService extends Service {
             new Thread(() -> waitForReady(process), "paisa-server-ready").start();
         } catch (Exception error) {
             Log.e(TAG, "Could not start Paisa", error);
-            setState(false, error.getMessage() == null ? "Could not start Paisa." : error.getMessage());
+            appendDiagnostic("Could not start server process:\n" + Log.getStackTraceString(error));
+            setState(false, false, error.getMessage() == null ? "Could not start Paisa." : error.getMessage());
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
         }
@@ -94,7 +129,10 @@ public class PaisaService extends Service {
     private void monitor(Process process) {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
             String line;
-            while ((line = reader.readLine()) != null) Log.i(TAG, line);
+            while ((line = reader.readLine()) != null) {
+                Log.i(TAG, line);
+                appendDiagnostic(line);
+            }
         } catch (Exception error) {
             Log.w(TAG, "Server output closed", error);
         }
@@ -109,22 +147,33 @@ public class PaisaService extends Service {
 
         if (serverProcess == process) {
             serverProcess = null;
-            if (!stopping) setState(false, "Paisa stopped (exit " + exitCode + ").");
+            appendDiagnostic("Server process exited with code " + exitCode + ".");
+            if (!stopping) setState(false, false, "Paisa stopped (exit " + exitCode + "). See startup diagnostics for details.");
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
         }
     }
 
     private void waitForReady(Process process) {
-        for (int attempt = 0; attempt < 40 && process.isAlive(); attempt++) {
+        for (int attempt = 0; attempt < 240 && process.isAlive(); attempt++) {
             if (isReady()) {
-                if (serverProcess == process) setState(true, "");
+                appendDiagnostic("Paisa responded to /api/ping after approximately " + (attempt / 2) + " seconds.");
+                if (serverProcess == process) setState(true, false, "");
                 return;
+            }
+            if (attempt > 0 && attempt % 20 == 0) {
+                appendDiagnostic("Still waiting for /api/ping after " + (attempt / 2) + " seconds; server process is alive.");
             }
             try { Thread.sleep(500); } catch (InterruptedException error) { Thread.currentThread().interrupt(); return; }
         }
         if (process.isAlive() && serverProcess == process) {
-            setState(false, "Paisa did not become ready. Check the folder and Ledger journal.");
+            appendDiagnostic("Timed out after 120 seconds waiting for http://127.0.0.1:7500/api/ping.");
+            appendDiagnostic("The server may still have been loading the journal; stop and retry after checking these details.");
+            serverProcess = null;
+            process.destroy();
+            setState(false, false, "No response from Paisa after 120 seconds. See startup diagnostics.");
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
         }
     }
 
@@ -157,19 +206,41 @@ public class PaisaService extends Service {
                 }
             }, "paisa-server-stop").start();
         }
-        setState(false, "");
+        setState(false, false, "");
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
 
-    private void setState(boolean running, String error) {
+    private void setState(boolean running, boolean starting, String error) {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putBoolean("server_running", running)
+                .putBoolean("server_starting", starting)
                 .putString("server_error", error == null ? "" : error)
                 .apply();
         if (running) {
             NotificationManager manager = getSystemService(NotificationManager.class);
             manager.notify(NOTIFICATION_ID, buildNotification("Running on port 7500"));
+        }
+    }
+
+    private void resetDiagnostics() {
+        synchronized (diagnosticLock) {
+            diagnosticLog.setLength(0);
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("server_log", "").apply();
+    }
+
+    private void appendDiagnostic(String line) {
+        String output;
+        synchronized (diagnosticLock) {
+            diagnosticLog.append(line).append('\n');
+            if (diagnosticLog.length() > MAX_DIAGNOSTIC_CHARS) {
+                int removeThrough = diagnosticLog.length() - MAX_DIAGNOSTIC_CHARS;
+                int nextLine = diagnosticLog.indexOf("\n", removeThrough);
+                diagnosticLog.delete(0, nextLine >= 0 ? nextLine + 1 : removeThrough);
+            }
+            output = diagnosticLog.toString();
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("server_log", output).apply();
         }
     }
 

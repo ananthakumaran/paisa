@@ -31,6 +31,8 @@
   let accounts: string[] = [];
   let commodities: string[] = [];
   let payees: string[] = [];
+  let payeeNotes: Record<string, string[]> = {};
+  let notes: string[] = [];
   let selectedVersion: string = null;
   let lineNumber = 0;
 
@@ -87,7 +89,14 @@
 
   async function loadFiles(selectedFileName: string) {
     let files;
-    ({ files, accounts, commodities, payees } = await ajax("/api/editor/files"));
+    ({
+      files,
+      accounts,
+      commodities,
+      payees,
+      payee_notes: payeeNotes,
+      notes
+    } = await ajax("/api/editor/files"));
     filesMap = _.fromPairs(_.map(files, (f) => [f.name, f]));
     if (!_.isEmpty(files)) {
       selectedFile = _.find(files, (f) => f.name == selectedFileName) || files[0];
@@ -170,6 +179,8 @@
       editor = createEditor(selectedFile.content, editorDom, {
         name: selectedFile.name,
         keybindings,
+        payeeNotes,
+        notes,
         autocompletions: {
           string: accounts,
           strong: payees,

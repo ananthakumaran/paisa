@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Version tag to build and publish (for example v0.8.5.3)"
+        description: "Version tag to build and publish (for example v0.8.6.3)"
         required: true
         type: string
 

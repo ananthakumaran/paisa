@@ -61,7 +61,7 @@ func main() {
 		Mac: &mac.Options{
 			About: &mac.AboutInfo{
 				Title:   "Paisa",
-				Message: "Version 0.8.5.3 \nCopyright © 2022 - 2026 \nAnantha Kumaran",
+				Message: "Version 0.8.6.3 \nCopyright © 2022 - 2026 \nAnantha Kumaran",
 				Icon:    icon,
 			},
 		},

@@ -29,9 +29,32 @@ func GetFiles(db *gorm.DB) gin.H {
 	var accounts []string
 	var payees []string
 	var commodities []string
+	type payeeNote struct {
+		Payee string    `json:"payee"`
+		Note  string    `json:"note"`
+		Date  time.Time `json:"date"`
+	}
+	var payeeNotes []payeeNote
 	db.Model(&posting.Posting{}).Distinct().Pluck("Account", &accounts)
 	db.Model(&posting.Posting{}).Distinct().Pluck("Payee", &payees)
 	db.Model(&posting.Posting{}).Distinct().Pluck("Commodity", &commodities)
+	db.Model(&posting.Posting{}).
+		Select("payee, transaction_note AS note, MAX(date) AS date").
+		Where("transaction_note <> ?", "").
+		Group("payee, transaction_note").
+		Order("date DESC").
+		Scan(&payeeNotes)
+
+	notesByPayee := make(map[string][]string)
+	notes := make([]string, 0)
+	seenNotes := make(map[string]bool)
+	for _, item := range payeeNotes {
+		notesByPayee[item.Payee] = append(notesByPayee[item.Payee], item.Note)
+		if !seenNotes[item.Note] {
+			notes = append(notes, item.Note)
+			seenNotes[item.Note] = true
+		}
+	}
 
 	path := config.GetJournalPath()
 
@@ -43,7 +66,10 @@ func GetFiles(db *gorm.DB) gin.H {
 		files = append(files, readLedgerFileWithVersions(dir, path))
 	}
 
-	return gin.H{"files": files, "accounts": accounts, "payees": payees, "commodities": commodities}
+	return gin.H{
+		"files": files, "accounts": accounts, "payees": payees, "commodities": commodities,
+		"payee_notes": notesByPayee, "notes": notes,
+	}
 }
 
 func GetFile(file LedgerFile) gin.H {

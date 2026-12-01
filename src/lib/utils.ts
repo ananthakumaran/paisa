@@ -694,6 +694,8 @@ export function ajax(
   accounts: string[];
   commodities: string[];
   payees: string[];
+  payee_notes: Record<string, string[]>;
+  notes: string[];
 }>;
 
 export function ajax(

@@ -2,6 +2,22 @@
 
 ### Unreleased
 
+### 0.8.6.3 (2026-12-01)
+
+* Remove the type label and icon from journal autocomplete suggestions.
+
+### 0.8.6.2 (2026-12-01)
+
+* Search historical payees and transaction notes together and complete the matching transaction header.
+
+### 0.8.6.1 (2026-12-01)
+
+* Search historical transaction notes while typing a payee and fill matching notes as `Sundry | note`.
+
+### 0.8.6 (2026-12-01)
+
+* Add journal header completion for payees and transaction notes, including one-step payee and note insertion.
+
 ### 0.8.5.3 (2026-11-30)
 
 * Add fullscreen control to the actions menu and align the theme switch with the other menu rows.

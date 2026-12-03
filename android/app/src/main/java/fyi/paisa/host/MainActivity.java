@@ -302,14 +302,16 @@ public class MainActivity extends Activity {
         logsSearch.setTextSize(14);
         logsSearch.setPadding(dp(15), dp(8), dp(15), dp(8));
         logsSearch.setBackground(makeDrawable(palette.raised, palette.border, dp(14), dp(1)));
-        page.addView(logsSearch, matchWrap());
+        LinearLayout.LayoutParams searchParams = matchWrap();
+        searchParams.bottomMargin = dp(12);
+        page.addView(logsSearch, searchParams);
 
         LinearLayout logCard = card(page);
         ScrollView logScroll = new ScrollView(this);
-        logsText = text("", 12, palette.text, false);
+        logsText = text("", 11, palette.text, false);
         logsText.setTypeface(Typeface.MONOSPACE);
         logsText.setTextIsSelectable(true);
-        logsText.setLineSpacing(dp(3), 1.0f);
+        logsText.setLineSpacing(dp(5), 1.0f);
         logScroll.addView(logsText, matchWrap());
         logCard.addView(logScroll, new LinearLayout.LayoutParams(-1, dp(430)));
 
@@ -448,6 +450,10 @@ public class MainActivity extends Activity {
     }
 
     private ScrollView pageScroll(View content) {
+        if (content instanceof LinearLayout) {
+            LinearLayout page = (LinearLayout) content;
+            page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), page.getPaddingBottom() + dp(80));
+        }
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
@@ -708,7 +714,7 @@ public class MainActivity extends Activity {
 
     private void refreshLogs() {
         if (logsText == null || !activePage.equals("Logs")) return;
-        String all = preferences().getString("server_log", "");
+        String all = cleanLogs(preferences().getString("server_log", ""));
         String query = logsSearch == null || logsSearch.getText() == null ? "" : logsSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
         if (!query.isEmpty()) {
             StringBuilder filtered = new StringBuilder();
@@ -720,8 +726,18 @@ public class MainActivity extends Activity {
         logsText.setText(all.isEmpty() ? "No matching server output." : all);
     }
 
+    private String cleanLogs(String raw) {
+        StringBuilder clean = new StringBuilder();
+        for (String line : raw.split("\\r?\\n")) {
+            String visible = line.replaceAll("\\x1B\\[[0-?]*[ -/]*[@-~]", "")
+                    .replaceAll("\\s+clientIP=.*$", "");
+            if (!visible.trim().isEmpty()) clean.append(visible).append('\n');
+        }
+        return clean.toString();
+    }
+
     private void copyLogs() {
-        String value = preferences().getString("server_log", "");
+        String value = cleanLogs(preferences().getString("server_log", ""));
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         clipboard.setPrimaryClip(ClipData.newPlainText("Paisa Host logs", value));
         showMessage("Host logs copied.");

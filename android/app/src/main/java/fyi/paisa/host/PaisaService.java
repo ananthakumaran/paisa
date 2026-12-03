@@ -285,6 +285,8 @@ public class PaisaService extends Service {
     }
 
     private void appendDiagnostic(String line) {
+        line = line.replaceAll("\\x1B\\[[0-?]*[ -/]*[@-~]", "")
+                .replaceAll("\\s+clientIP=.*$", "");
         String output;
         synchronized (diagnosticLock) {
             diagnosticLog.append(line).append('\n');

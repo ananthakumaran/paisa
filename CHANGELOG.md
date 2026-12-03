@@ -2,6 +2,10 @@
 
 ### Unreleased
 
+### 0.8.7 (2026-12-03)
+
+* Add Paisa Host for Android, with server controls, status, logs, settings, and the Paisa launcher icon.
+
 ### 0.8.6.3 (2026-12-01)
 
 * Remove the type label and icon from journal autocomplete suggestions.

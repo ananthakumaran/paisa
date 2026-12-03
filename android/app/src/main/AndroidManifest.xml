@@ -7,7 +7,8 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_paisa_host"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:label="Paisa Host"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">

@@ -5,8 +5,12 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ananthakumaran/paisa/internal/accounting"
@@ -29,6 +33,16 @@ import (
 	"gorm.io/gorm"
 )
 
+var activeHostRequests atomic.Int64
+var activeHostSyncs atomic.Int64
+var lastHostActivity atomic.Int64
+var hostProcessStartedAt = time.Now()
+var hostCPU = struct {
+	sync.Mutex
+	previousTicks uint64
+	previousAt    time.Time
+}{}
+
 func Build(db *gorm.DB, enableCompression bool) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 
@@ -38,8 +52,44 @@ func Build(db *gorm.DB, enableCompression bool) *gin.Engine {
 	}
 
 	router.Use(Logger(log.StandardLogger()), gin.Recovery())
+	if runtime.GOOS == "android" {
+		router.Use(hostActivityMiddleware())
+	}
 
 	router.Use(TokenAuthMiddleware())
+
+	if runtime.GOOS == "android" {
+		// The Android host polls this endpoint to show when another device is using
+		// the server. Keep it outside /api so accounts do not need to authenticate
+		// a host-local status check; it is restricted to loopback and exposes only
+		// coarse activity and process metrics.
+		router.GET("/host/status", func(c *gin.Context) {
+			remoteHost := c.Request.RemoteAddr
+			if host, _, err := net.SplitHostPort(remoteHost); err == nil {
+				remoteHost = host
+			}
+			clientIP := net.ParseIP(remoteHost)
+			if clientIP == nil || !clientIP.IsLoopback() {
+				c.AbortWithStatus(http.StatusNotFound)
+				return
+			}
+			lastActivity := lastHostActivity.Load()
+			now := time.Since(hostProcessStartedAt).Nanoseconds()
+			busy := activeHostRequests.Load() > 0 || (lastActivity > 0 && now-lastActivity < int64(3*time.Second))
+			cpuPercent, hasCPU := hostCPUPercent()
+			status := gin.H{
+				"active_requests": activeHostRequests.Load(),
+				"syncing":         activeHostSyncs.Load() > 0,
+				"busy":            busy,
+				"memory_bytes":    hostMemoryBytes(),
+				"uptime_seconds":  int64(time.Since(hostProcessStartedAt).Seconds()),
+			}
+			if hasCPU {
+				status["cpu_percent"] = cpuPercent
+			}
+			c.JSON(http.StatusOK, status)
+		})
+	}
 
 	router.GET("/robots.txt", func(c *gin.Context) {
 		c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte("User-agent: *\nDisallow: /"))
@@ -397,6 +447,88 @@ func Listen(db *gorm.DB, host string, port int) {
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+func hostActivityMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		path := c.Request.URL.Path
+		if path == "/host/status" || strings.HasPrefix(path, "/_app/") || path == "/robots.txt" {
+			c.Next()
+			return
+		}
+		activeHostRequests.Add(1)
+		if path == "/api/sync" && c.Request.Method == http.MethodPost {
+			activeHostSyncs.Add(1)
+			defer activeHostSyncs.Add(-1)
+		}
+		lastHostActivity.Store(time.Since(hostProcessStartedAt).Nanoseconds())
+		defer func() {
+			lastHostActivity.Store(time.Since(hostProcessStartedAt).Nanoseconds())
+			activeHostRequests.Add(-1)
+		}()
+		c.Next()
+	}
+}
+
+func hostCPUPercent() (float64, bool) {
+	stat, err := os.ReadFile("/proc/self/stat")
+	if err != nil {
+		return 0, false
+	}
+	closeParen := strings.LastIndexByte(string(stat), ')')
+	if closeParen < 0 || closeParen+2 >= len(stat) {
+		return 0, false
+	}
+	fields := strings.Fields(string(stat[closeParen+2:]))
+	if len(fields) <= 12 {
+		return 0, false
+	}
+	userTicks, err := strconv.ParseUint(fields[11], 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	systemTicks, err := strconv.ParseUint(fields[12], 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	ticks := userTicks + systemTicks
+	now := time.Now()
+	hostCPU.Lock()
+	defer hostCPU.Unlock()
+	if hostCPU.previousAt.IsZero() || now.Sub(hostCPU.previousAt) > 5*time.Second || ticks < hostCPU.previousTicks {
+		hostCPU.previousTicks = ticks
+		hostCPU.previousAt = now
+		return 0, false
+	}
+	elapsed := now.Sub(hostCPU.previousAt).Seconds()
+	tickDelta := float64(ticks - hostCPU.previousTicks)
+	hostCPU.previousTicks = ticks
+	hostCPU.previousAt = now
+	// Linux and Android expose process CPU time in 100 Hz clock ticks.
+	percent := tickDelta / 100.0 / elapsed / float64(max(runtime.NumCPU(), 1)) * 100.0
+	return percent, true
+}
+
+func hostMemoryBytes() int64 {
+	status, err := os.ReadFile("/proc/self/status")
+	if err != nil {
+		return 0
+	}
+	for _, line := range strings.Split(string(status), "\n") {
+		if !strings.HasPrefix(line, "VmRSS:") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			return 0
+		}
+		kilobytes, err := strconv.ParseInt(fields[1], 10, 64)
+		if err != nil {
+			return 0
+		}
+		return kilobytes * 1024
+	}
+	return 0
 }
 
 func TokenAuthMiddleware() gin.HandlerFunc {

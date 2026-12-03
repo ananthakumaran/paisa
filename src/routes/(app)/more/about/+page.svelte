@@ -47,7 +47,7 @@
           </div>
           <div class="is-size-3 is-primary-color">Paisa</div>
           <div>
-            Version: <b>0.8.6.3</b>
+            Version: <b>0.8.7</b>
           </div>
         </div>
 

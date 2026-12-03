@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"runtime"
 	"strings"
 	"time"
 
@@ -27,7 +28,7 @@ func Logger(logger logrus.FieldLogger) gin.HandlerFunc {
 			"referer":  referer,
 		})
 
-		if strings.HasPrefix(path, "/_app") {
+		if strings.HasPrefix(path, "/_app") || (runtime.GOOS == "android" && path == "/host/status") {
 			return
 		}
 

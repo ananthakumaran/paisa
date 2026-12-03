@@ -59,11 +59,12 @@ interface WailsBindings {
   };
 }
 
-// eslint-disable-next-line no-var
-declare var runtime: Runtime;
+interface Window {
+  go?: WailsBindings;
+}
 
 // eslint-disable-next-line no-var
-declare var go: WailsBindings;
+declare var runtime: Runtime;
 
 // eslint-disable-next-line no-var
 declare var USER_CONFIG: UserConfig;

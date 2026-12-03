@@ -2,6 +2,10 @@
 
 ### Unreleased
 
+### 0.8.8.1 (2026-12-03)
+
+* Fix the About page version and keep the data directory switch available after changing folders.
+
 ### 0.8.8 (2026-12-03)
 
 * Let the desktop app use a custom data directory and move its config, database, and journal there ([#27](https://github.com/Deb426/paisa/issues/27)).

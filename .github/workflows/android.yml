@@ -30,5 +30,6 @@ jobs:
     uses: ./.github/workflows/android-build.yml
     with:
       artifact_name: paisa-host-android-arm64
+      version: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
     permissions:
       contents: read

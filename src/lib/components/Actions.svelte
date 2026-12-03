@@ -6,7 +6,7 @@
   import { obscure } from "../../persisted_store";
   import { goto } from "$app/navigation";
   import ThemeSwitcher from "./ThemeSwitcher.svelte";
-  import * as toast from "bulma-toast";
+  import DataDirectorySetting from "./DataDirectorySetting.svelte";
 
   async function syncWithLoader(request: Record<string, any>) {
     try {
@@ -31,65 +31,19 @@
 
   let showLogout = isLoggedIn();
   let isFullscreen = false;
-  let desktopApp: DesktopApp = null;
-  let dataDirectory = "";
-  let isChangingDataDirectory = false;
 
   onMount(() => {
-    let disposed = false;
     const updateFullscreen = () => {
       isFullscreen = Boolean(document.fullscreenElement);
     };
     document.addEventListener("fullscreenchange", updateFullscreen);
 
-    if (typeof go !== "undefined" && go?.main?.App?.ChooseDataDirectory) {
-      desktopApp = go.main.App;
-      desktopApp
-        .GetDataDirectory()
-        .then((directory) => {
-          if (!disposed) dataDirectory = directory;
-        })
-        .catch((error) => {
-          if (disposed) return;
-          const message = error instanceof Error ? error.message : String(error);
-          toast.toast({
-            message: `Could not read the data directory: ${message}`,
-            type: "is-danger",
-            duration: 7000
-          });
-        });
-    }
-
     if (typeof runtime !== "undefined" && runtime.WindowIsFullscreen) {
       runtime.WindowIsFullscreen().then((fullscreen) => (isFullscreen = fullscreen));
     }
 
-    return () => {
-      disposed = true;
-      document.removeEventListener("fullscreenchange", updateFullscreen);
-    };
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
   });
-
-  async function chooseDataDirectory() {
-    if (!desktopApp || isChangingDataDirectory) return;
-    isChangingDataDirectory = true;
-    try {
-      const directory = await desktopApp.ChooseDataDirectory();
-      if (!directory) return;
-      dataDirectory = directory;
-      toast.toast({ message: "Data directory changed. Reloading Paisa…", type: "is-success" });
-      window.setTimeout(() => window.location.reload(), 700);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      toast.toast({
-        message: `Could not change the data directory: ${message}`,
-        type: "is-danger",
-        duration: 7000
-      });
-    } finally {
-      isChangingDataDirectory = false;
-    }
-  }
 
   async function toggleFullscreen() {
     if (typeof runtime !== "undefined" && runtime.WindowFullscreen && runtime.WindowUnfullscreen) {
@@ -124,25 +78,7 @@
   </div>
   <div class="dropdown-menu" id="dropdown-menu4" role="menu">
     <div class="dropdown-content">
-      {#if desktopApp}
-        <div class="dropdown-item">
-          <span class="is-size-7 has-text-weight-semibold">Data directory</span>
-          <p class="is-size-7 has-text-grey" style="max-width: 26em; overflow-wrap: anywhere;">
-            {dataDirectory || "Loading…"}
-          </p>
-        </div>
-        <a
-          on:click={chooseDataDirectory}
-          aria-disabled={isChangingDataDirectory}
-          class="dropdown-item icon-text"
-        >
-          <span class="icon is-small">
-            <i class="fas fa-folder-open" />
-          </span>
-          <span>Choose data directory</span>
-        </a>
-        <hr class="dropdown-divider" />
-      {/if}
+      <DataDirectorySetting compact />
       <a on:click={(_e) => syncWithLoader({ prices: true })} class="dropdown-item icon-text">
         <span class="icon is-small">
           <i class="fas fa-dollar-sign" />

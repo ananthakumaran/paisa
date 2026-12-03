@@ -48,8 +48,22 @@ interface Runtime {
   WindowIsFullscreen?: () => Promise<boolean>;
 }
 
+interface DesktopApp {
+  GetDataDirectory: () => Promise<string>;
+  ChooseDataDirectory: () => Promise<string>;
+}
+
+interface WailsBindings {
+  main: {
+    App: DesktopApp;
+  };
+}
+
 // eslint-disable-next-line no-var
 declare var runtime: Runtime;
+
+// eslint-disable-next-line no-var
+declare var go: WailsBindings;
 
 // eslint-disable-next-line no-var
 declare var USER_CONFIG: UserConfig;

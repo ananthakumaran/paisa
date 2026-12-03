@@ -2,6 +2,10 @@
 
 ### Unreleased
 
+### 0.8.8 (2026-12-03)
+
+* Let the desktop app use a custom data directory and move its config, database, and journal there ([#27](https://github.com/Deb426/paisa/issues/27)).
+
 ### 0.8.7 (2026-12-03)
 
 * Add Paisa Host for Android, with server controls, status, logs, settings, and the Paisa launcher icon.

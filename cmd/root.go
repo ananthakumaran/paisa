@@ -122,6 +122,23 @@ func InitConfig() {
 		config.LoadConfigFile(envConfigFile)
 	} else if configFile != "" {
 		config.LoadConfigFile(configFile)
+	} else if dataDir := os.Getenv("PAISA_DATA_DIR"); dataDir != "" {
+		dataDir, err := filepath.Abs(dataDir)
+		if err != nil {
+			log.Fatalf("Invalid Paisa data directory %q: %s", dataDir, err)
+		}
+		info, err := os.Stat(dataDir)
+		if err != nil {
+			log.Fatalf("Paisa data directory %q is unavailable: %s", dataDir, err)
+		}
+		if !info.IsDir() {
+			log.Fatalf("Paisa data directory %q is not a folder", dataDir)
+		}
+		selectedConfigPath := filepath.Join(dataDir, "paisa.yaml")
+		if !utils.FileExists(selectedConfigPath) {
+			log.Fatalf("Paisa data directory %q does not contain paisa.yaml", dataDir)
+		}
+		config.LoadConfigFile(selectedConfigPath)
 	} else if utils.FileExists("paisa.yaml") {
 		config.LoadConfigFile("paisa.yaml")
 	} else if utils.FileExists(xdgDocumentPath) {

@@ -292,23 +292,32 @@ func SaveConfig(content []byte) error {
 }
 
 func LoadConfigFile(path string) {
-	path, err := filepath.Abs(path)
+	err := LoadConfigAt(path)
 	if err != nil {
 		log.Fatal(err)
+	}
+	log.Info("Using config file: ", configPath)
+}
+
+// LoadConfigAt loads a config file and makes its path the active config path.
+func LoadConfigAt(path string) error {
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return err
 	}
 
 	content, err := os.ReadFile(path)
 	if err != nil {
-		log.Warn("Failed to read config file: ", path)
-		log.Fatal(err)
+		return fmt.Errorf("failed to read config file %q: %w", path, err)
 	}
 
-	err = LoadConfig(content, path)
+	next, nextLocation, err := parseConfig(content)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
-	log.Info("Using config file: ", path)
+	config, location, configPath = next, nextLocation, path
+	return nil
 }
 
 func normalizePriceProvider(provider string) string {
@@ -393,6 +402,12 @@ func parseConfig(content []byte) (Config, *time.Location, error) {
 
 func GetConfig() Config {
 	return config
+}
+
+// ParseConfig validates and returns config content without changing active config state.
+func ParseConfig(content []byte) (Config, error) {
+	next, _, err := parseConfig(content)
+	return next, err
 }
 
 func GetJournalPath() string {

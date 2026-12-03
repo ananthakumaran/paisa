@@ -180,6 +180,7 @@ jobs:
 
           - Paisa Desktop for Ubuntu (amd64): paisa_${VERSION}_amd64.deb
           - Paisa Desktop for Windows (amd64): paisa-app-windows-amd64.exe
+          - Paisa Host for Android (ARM64): paisa-host-android-arm64.apk
           - Docker image archive: paisa-docker-image.tar.gz
           EOF
           if [ -f "dist/paisa-cli_${VERSION}_amd64.deb" ]; then
@@ -268,9 +269,17 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  android:
+    name: Build Android APK
+    uses: ./.github/workflows/android-build.yml
+    with:
+      ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+    permissions:
+      contents: read
+
   publish:
     name: Publish GitHub Release
-    needs: [ubuntu, windows]
+    needs: [ubuntu, windows, android]
     runs-on: ubuntu-latest
     steps:
       - name: Check out release repository
@@ -290,6 +299,12 @@ jobs:
           name: windows-assets
           path: dist
 
+      - name: Download Android release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: android-assets
+          path: dist
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -297,7 +312,7 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
           VERSION="${TAG#v}"
-          ASSETS=("dist/paisa_${VERSION}_amd64.deb" "dist/paisa-app-windows-amd64.exe" "dist/paisa-docker-image.tar.gz")
+          ASSETS=("dist/paisa_${VERSION}_amd64.deb" "dist/paisa-app-windows-amd64.exe" "dist/paisa-host-android-arm64.apk" "dist/paisa-docker-image.tar.gz")
           if [ -f "dist/paisa-cli_${VERSION}_amd64.deb" ]; then
             ASSETS+=("dist/paisa-cli_${VERSION}_amd64.deb")
           fi

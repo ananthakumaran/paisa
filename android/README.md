@@ -4,7 +4,7 @@ This is a self-contained Android ARM64 host for the existing Paisa Go server and
 
 ## Build
 
-The GitHub Actions workflow `Android APK` creates a debug-signed APK artifact. To build locally, install Go 1.24, Node.js 24, Java 17, Gradle 8.11.1, Android platform 35, build-tools 35.0.0, NDK 27.2.12479018, `patchelf`, and `binutils`, then run:
+The GitHub Actions workflow `Android APK` creates a debug-signed APK artifact on pushes to `master` and on manual runs. Version-tag releases build this APK in parallel with the existing desktop and Docker targets and publish it as `paisa-host-android-arm64.apk`. To build locally, install Go 1.24, Node.js 24, Java 17, Gradle 8.11.1, Android platform 35, build-tools 35.0.0, NDK 27.2.12479018, `patchelf`, and `binutils`, then run:
 
 ```sh
 npm ci

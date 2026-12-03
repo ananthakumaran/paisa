@@ -19,7 +19,9 @@ Choose the ordinary shared folder that Syncthing already syncs, such as `Documen
 
 The app stores its SQLite database in its private app files directory and always uses Ledger, regardless of `ledger_cli` in the YAML file. After syncing journal changes from another device, use Paisa's **Sync Journal** action to refresh reports. Avoid editing the same journal simultaneously from multiple devices.
 
-Starting the server creates a persistent foreground-service notification. **Open Paisa** opens the existing web UI in the browser. The app displays a LAN address for other devices. After a device restart, open Paisa Host and tap **Start Paisa server** again.
+Starting the server creates a persistent foreground-service notification. The host app has Home, Logs, and Settings screens. Home shows server state, process CPU and memory, uptime, the local and LAN addresses, and controls to open, stop, or restart Paisa. The status bar is green while idle, purple during startup, sync, or recent server activity, yellow when stopped, and red on errors; it animates only when that state changes. Logs shows the bounded output captured by the Android service and supports search, copy, and clear.
+
+Settings supports System, Light, and Dark themes, a configurable server port, the synced data folder, an optional start-on-app-launch setting, and hiding the status bar. Port changes apply the next time the server starts. The activity monitor runs only while the host screen is visible; it reads process metrics every two seconds and polls a loopback-only status endpoint to detect requests from other devices. After a device restart, open Paisa Host and tap **Start Paisa server** again.
 
 ## Runtime notes
 

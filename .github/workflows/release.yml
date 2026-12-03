@@ -180,7 +180,6 @@ jobs:
 
           - Paisa Desktop for Ubuntu (amd64): paisa_${VERSION}_amd64.deb
           - Paisa Desktop for Windows (amd64): paisa-app-windows-amd64.exe
-          - Paisa Host for Android (ARM64): paisa-host-android-arm64.apk
           - Docker image archive: paisa-docker-image.tar.gz
           EOF
           if [ -f "dist/paisa-cli_${VERSION}_amd64.deb" ]; then
@@ -280,6 +279,7 @@ jobs:
   publish:
     name: Publish GitHub Release
     needs: [ubuntu, windows, android]
+    if: ${{ always() && needs.ubuntu.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out release repository
@@ -300,10 +300,18 @@ jobs:
           path: dist
 
       - name: Download Android release assets
+        if: ${{ needs.android.result == 'success' }}
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: android-assets
           path: dist
+
+      - name: Add Android APK to release notes
+        run: |
+          if [ -f dist/paisa-host-android-arm64.apk ]; then
+            sed -i '/Paisa Desktop for Windows/a - Paisa Host for Android (ARM64): paisa-host-android-arm64.apk' dist/release-notes.md
+          fi
 
       - name: Publish GitHub Release
         env:
@@ -312,7 +320,10 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
           VERSION="${TAG#v}"
-          ASSETS=("dist/paisa_${VERSION}_amd64.deb" "dist/paisa-app-windows-amd64.exe" "dist/paisa-host-android-arm64.apk" "dist/paisa-docker-image.tar.gz")
+          ASSETS=("dist/paisa_${VERSION}_amd64.deb" "dist/paisa-app-windows-amd64.exe" "dist/paisa-docker-image.tar.gz")
+          if [ -f dist/paisa-host-android-arm64.apk ]; then
+            ASSETS+=("dist/paisa-host-android-arm64.apk")
+          fi
           if [ -f "dist/paisa-cli_${VERSION}_amd64.deb" ]; then
             ASSETS+=("dist/paisa-cli_${VERSION}_amd64.deb")
           fi

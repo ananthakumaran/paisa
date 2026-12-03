@@ -174,6 +174,7 @@ public class MainActivity extends Activity {
     private LinearLayout buildBottomNavigation() {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setBaselineAligned(false);
         nav.setPadding(dp(10), dp(8), dp(10), dp(10));
         nav.setBackground(makeDrawable(palette.card, palette.border, 0, dp(1)));
         String[] names = {"Home", "Logs", "Settings"};
@@ -182,11 +183,17 @@ public class MainActivity extends Activity {
             final String name = names[i];
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER);
+            item.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
             TextView icon = text(icons[i], 20, name.equals(activePage) ? palette.accent : palette.muted, true);
             TextView label = text(name, 11, name.equals(activePage) ? palette.accent : palette.muted, false);
-            item.addView(icon);
-            item.addView(label);
+            icon.setGravity(Gravity.CENTER);
+            icon.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            icon.setIncludeFontPadding(false);
+            label.setGravity(Gravity.CENTER);
+            label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            label.setIncludeFontPadding(false);
+            item.addView(icon, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(25)));
+            item.addView(label, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(18)));
             item.setPadding(0, dp(5), 0, dp(4));
             if (name.equals(activePage)) item.setBackground(makeDrawable(palette.raised, 0, dp(16)));
             item.setOnClickListener(view -> {

@@ -672,7 +672,7 @@ public class MainActivity extends Activity {
 
         String detail = !snapshot.error.isEmpty() ? snapshot.error
                 : snapshot.starting ? "Preparing the server and syncing the journal…"
-                : snapshot.running ? "Paisa v" + BuildConfig.VERSION_NAME + " · Port " + snapshot.port
+                : snapshot.running ? "Paisa Host · Port " + snapshot.port
                 : "Start Paisa to make your finance dashboard available.";
         statusDetailText.setText(detail);
 

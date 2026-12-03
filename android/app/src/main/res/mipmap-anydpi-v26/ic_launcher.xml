@@ -1,0 +1,4 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/paisa_icon_background" />
+    <foreground android:drawable="@drawable/paisa_launcher_foreground" />
+</adaptive-icon>

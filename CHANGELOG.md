@@ -1,6 +1,9 @@
 # CHANGELOG
 
 ### Unreleased
+
+* Fix first-run setup emptying an existing `main.ledger` when `paisa.yaml` is missing. ([#124](https://github.com/ananthakumaran/paisa/issues/124))
+
 ### 0.8.1 (2026-10-05)
 
 * Add System theme mode to the app and documentation, following your device's light/dark preference by default.

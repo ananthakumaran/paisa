@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -37,25 +38,33 @@ type GeneratorState struct {
 
 var pricesTree map[string]*btree.BTree
 
-func MinimalConfig(cwd string) {
-	configFilePath := filepath.Join(cwd, "paisa.yaml")
-	config := `
-journal_path: '%s'
-db_path: '%s'
-`
-	log.Info("Generating config file: ", configFilePath)
+func MinimalConfig(cwd string) error {
 	journalFilePath := filepath.Join(cwd, "main.ledger")
-	dbFilePath := filepath.Join(cwd, "paisa.db")
-	err := os.WriteFile(configFilePath, []byte(fmt.Sprintf(config, filepath.Base(journalFilePath), filepath.Base(dbFilePath))), 0644)
-	if err != nil {
-		log.Fatal(err)
+	// A missing config doesn't mean the journal is missing. Never open an
+	// existing journal for writing during first-run setup.
+	journal, err := os.OpenFile(journalFilePath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
+	switch {
+	case err == nil:
+		log.Info("Generated journal file: ", journalFilePath)
+		if err := journal.Close(); err != nil {
+			return err
+		}
+	case errors.Is(err, os.ErrExist):
+		info, err := os.Stat(journalFilePath)
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("journal path %q is not a regular file", journalFilePath)
+		}
+	default:
+		return err
 	}
 
-	log.Info("Generating journal file: ", journalFilePath)
-	_, err = os.OpenFile(journalFilePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
-	if err != nil {
-		log.Fatal(err)
-	}
+	configFilePath := filepath.Join(cwd, "paisa.yaml")
+	const config = "\njournal_path: 'main.ledger'\ndb_path: 'paisa.db'\n"
+	log.Info("Generating config file: ", configFilePath)
+	return os.WriteFile(configFilePath, []byte(config), 0644)
 }
 
 func Demo(cwd string) {

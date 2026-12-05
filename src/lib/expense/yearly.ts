@@ -167,7 +167,7 @@ export function renderYearlyExpensesTimeline(
   const id = "#d3-yearly-expense-timeline";
   const MAX_BAR_WIDTH = 40;
   const svg = d3.select(id),
-    margin = { top: 15, right: 30, bottom: 60, left: 40 },
+    margin = { top: 15, right: 40, bottom: 60, left: 40 },
     width =
       document.getElementById(id.substring(1)).parentElement.clientWidth -
       margin.left -
@@ -248,6 +248,7 @@ export function renderYearlyExpensesTimeline(
 
   const xAxis = g.append("g").attr("class", "axis x");
   const yAxis = g.append("g").attr("class", "axis y");
+  const yAxisRight = g.append("g").attr("class", "axis y");
 
   const bars = g.append("g");
 
@@ -275,6 +276,10 @@ export function renderYearlyExpensesTimeline(
       .style("text-anchor", "end");
 
     yAxis.transition(t).call(d3.axisLeft(y).tickSize(-width).tickFormat(formatCurrencyCrude));
+    yAxisRight
+      .attr("transform", "translate(" + width + ",0)")
+      .transition(t)
+      .call(d3.axisRight(y).tickFormat(formatCurrencyCrude));
 
     bars
       .selectAll("g")

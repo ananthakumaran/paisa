@@ -2,7 +2,8 @@
 
 ### Unreleased
 
-* Fix first-run setup emptying an existing `main.ledger` when `paisa.yaml` is missing. ([#124](https://github.com/ananthakumaran/paisa/issues/124))
+* Fix first-run setup emptying an existing `main.ledger` when `paisa.yaml` is missing.
+* Let users create the configured journal from the editor when no journal files exist. ([#372](https://github.com/ananthakumaran/paisa/issues/372))
 
 ### 0.8.1 (2026-10-05)
 

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/ananthakumaran/paisa/internal/config"
+	"github.com/ananthakumaran/paisa/internal/model"
 	"github.com/ananthakumaran/paisa/internal/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -148,4 +149,47 @@ func TestSaveFileKeepsFilenameWithCorrectExtension(t *testing.T) {
 			require.Contains(t, names, name)
 		})
 	}
+}
+
+func TestEditorCreatesMissingConfiguredJournal(t *testing.T) {
+	if _, err := exec.LookPath("ledger"); err != nil {
+		t.Skip("ledger executable is not installed")
+	}
+
+	root := t.TempDir()
+	name := "my journal.ledger"
+	journal := filepath.Join(root, name)
+	content, err := json.Marshal(map[string]string{
+		"journal_path": journal,
+		"db_path":      filepath.Join(root, "paisa.db"),
+	})
+	require.NoError(t, err)
+	require.NoError(t, config.LoadConfig(content, ""))
+
+	db, err := utils.OpenDB()
+	require.NoError(t, err)
+	connection, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, connection.Close()) })
+	model.AutoMigrate(db)
+
+	require.Empty(t, GetFiles(db)["files"])
+	require.NoFileExists(t, journal, "listing files must not create the journal")
+
+	request := LedgerFile{Name: name, Operation: "create"}
+	response := SaveFile(db, request)
+	require.Equal(t, true, response["saved"], "%v", response["message"])
+	require.Equal(t, name, response["file"].(*LedgerFile).Name)
+	got, err := os.ReadFile(journal)
+	require.NoError(t, err)
+	require.Empty(t, got)
+
+	const existing = "; Already in use\n"
+	writeEditorFile(t, journal, existing)
+	response = SaveFile(db, request)
+	require.Equal(t, false, response["saved"])
+	require.Equal(t, "File already exists", response["message"])
+	got, err = os.ReadFile(journal)
+	require.NoError(t, err)
+	require.Equal(t, existing, string(got))
 }

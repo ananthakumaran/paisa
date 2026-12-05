@@ -144,14 +144,14 @@ can be used if you want to use paisa with others.
 
     ```console
     # mkdir -p /home/john/Documents/paisa/
-    # docker run -p 7500:7500 -v /home/john/Documents/paisa/:/root/Documents/paisa/ ananthakumaran/paisa:latest
+    # docker run --user "$(id -u):$(id -g)" -p 7500:7500 -v /home/john/Documents/paisa/:/data/paisa/ ananthakumaran/paisa:latest
     ```
 
 === "Mac"
 
     ```console
     # mkdir -p /Users/john/Documents/paisa/
-    # docker run -p 7500:7500 -v /Users/john/Documents/paisa/:/root/Documents/paisa/ ananthakumaran/paisa:latest
+    # docker run --user "$(id -u):$(id -g)" -p 7500:7500 -v /Users/john/Documents/paisa/:/data/paisa/ ananthakumaran/paisa:latest
     ```
 
 ## Nix Flake

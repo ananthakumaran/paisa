@@ -21,7 +21,8 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ananthakumaran/paisa
-      - uses: docker/build-push-action@v5
+      - id: build
+        uses: docker/build-push-action@v5
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -42,6 +43,7 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           file: ./Dockerfile.hledger
+          build-args: PAISA_BASE_IMAGE=docker.io/ananthakumaran/paisa@${{ steps.build.outputs.digest }}
           push: true
           tags: ${{ steps.meta-hledger.outputs.tags }}
           labels: ${{ steps.meta-hledger.outputs.labels }}
@@ -58,6 +60,7 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           file: ./Dockerfile.beancount
+          build-args: PAISA_BASE_IMAGE=docker.io/ananthakumaran/paisa@${{ steps.build.outputs.digest }}
           push: true
           tags: ${{ steps.meta-beancount.outputs.tags }}
           labels: ${{ steps.meta-beancount.outputs.labels }}
@@ -74,6 +77,7 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           file: ./Dockerfile.all
+          build-args: PAISA_BASE_IMAGE=docker.io/ananthakumaran/paisa@${{ steps.build.outputs.digest }}
           push: true
           tags: ${{ steps.meta-all.outputs.tags }}
           labels: ${{ steps.meta-all.outputs.labels }}

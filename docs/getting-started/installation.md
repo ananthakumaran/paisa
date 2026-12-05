@@ -154,6 +154,20 @@ can be used if you want to use paisa with others.
     # docker run --user "$(id -u):$(id -g)" -p 7500:7500 -v /Users/john/Documents/paisa/:/data/paisa/ ananthakumaran/paisa:latest
     ```
 
+=== "Docker Compose"
+
+    ```yaml
+    services:
+      paisa:
+        image: ananthakumaran/paisa:latest
+        user: "1000:1000" # Match the UID:GID that owns ./paisa-data
+        ports:
+          - "7500:7500"
+        volumes:
+          - ./paisa-data:/data/paisa
+    ```
+
+
 ## Nix Flake
 
 Paisa CLI is available as a nix flake.

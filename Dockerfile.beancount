@@ -1,7 +1,6 @@
-FROM docker.io/ananthakumaran/paisa:v0.8.1
+ARG PAISA_BASE_IMAGE=paisa:local
+FROM ${PAISA_BASE_IMAGE}
 
+USER 0:0
 RUN apk --no-cache add beancount
-
-WORKDIR /root/
-
-CMD ["paisa", "serve", "--host", "0.0.0.0"]
+USER 10001:10001

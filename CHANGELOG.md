@@ -5,6 +5,29 @@
 * Fix first-run setup emptying an existing `main.ledger` when `paisa.yaml` is missing.
 * Let users create the configured journal from the editor when no journal files exist. ([#372](https://github.com/ananthakumaran/paisa/issues/372))
 
+#### Breaking Changes :rotating_light:
+
+**Docker images now run as UID/GID `10001:10001` and store data in `/data/paisa`.** ([#124](https://github.com/ananthakumaran/paisa/issues/124))
+
+To upgrade an existing Docker installation:
+
+1. Stop Paisa and back up its data.
+2. Keep the same host directory or named volume, but change the container mount destination from `/root/Documents/paisa` to `/data/paisa`.
+3. Update any absolute paths that use the old location, including `PAISA_CONFIG` if set. Paths relative to `paisa.yaml` do not need to change.
+4. Make sure UID/GID `10001:10001` can write to the mounted directory and files. On Linux, if the bind mount is already owned by your user, you can instead pass `--user "$(id -u):$(id -g)" -e PAISA_DISABLE_LOG_FILE=true`.
+5. Restart Paisa and check that it loaded your existing config and data.
+
+To run as root with the **new layout**, add `--user 0:0` (Compose: `user: "0:0"`). To temporarily keep the **old layout** too, use the old mount destination and restore the working directory and environment:
+
+```sh
+docker run --user 0:0 --workdir /root \
+  -e HOME=/root -e XDG_DOCUMENTS_DIR=/root/Documents \
+  --mount type=bind,source=/path/to/existing/paisa,target=/root/Documents/paisa \
+  -p 127.0.0.1:7500:7500 ananthakumaran/paisa:latest
+```
+
+In Compose, use the equivalent `user`, `working_dir`, `environment`, and `volumes` settings.
+
 ### 0.8.1 (2026-10-05)
 
 * Add System theme mode to the app and documentation, following your device's light/dark preference by default.

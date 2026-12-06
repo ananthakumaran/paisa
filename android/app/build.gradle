@@ -10,8 +10,8 @@ android {
         applicationId "fyi.paisa.host"
         minSdk 30
         targetSdk 35
-        versionCode 2
-        versionName "0.8.7"
+        versionCode 4
+        versionName System.getenv("PAISA_VERSION") ?: "0.8.8.1"
     }
 
     sourceSets {

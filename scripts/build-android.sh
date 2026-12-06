@@ -19,11 +19,14 @@ if [[ ! -x "$clang" ]]; then
 fi
 
 cd "$repo_root"
+version="${PAISA_VERSION:-$(git describe --tags --exact-match 2>/dev/null || node -p "require('./package.json').version")}"
+version="${version#v}"
+export PAISA_VERSION="$version"
 npm run build
 rm -rf android/app/build/generated/jniLibs android/app/build/generated/assets/ledger-licenses
 mkdir -p android/app/build/generated/jniLibs/arm64-v8a
 GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$clang" \
-  go build -trimpath -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
+  go build -trimpath -ldflags="-s -w -X github.com/ananthakumaran/paisa/internal/version.Version=${PAISA_VERSION} -extldflags=-Wl,-z,max-page-size=16384" \
   -o android/app/build/generated/jniLibs/arm64-v8a/libpaisa.so .
 
 python3 scripts/prepare-android-ledger.py

@@ -774,6 +774,7 @@ export function ajax(
 ): Promise<{ success: boolean; error?: string }>;
 
 export function ajax(route: "/api/ping"): Promise<{ success: boolean; error?: string }>;
+export function ajax(route: "/api/version", options?: RequestOptions): Promise<{ version: string }>;
 
 export async function ajax(
   route: string,

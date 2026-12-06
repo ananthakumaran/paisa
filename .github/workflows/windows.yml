@@ -51,17 +51,24 @@ jobs:
       - name: Build CLI executable (manual opt-in)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_cli }}
         shell: pwsh
+        env:
+          PAISA_VERSION: ${{ inputs.tag }}
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          go build -trimpath -ldflags="-s -w" -o dist/paisa-cli-windows-amd64.exe .
+          $version = $env:PAISA_VERSION -replace '^v', ''
+          go build -trimpath -ldflags="-s -w -X github.com/ananthakumaran/paisa/internal/version.Version=$version" -o dist/paisa-cli-windows-amd64.exe .
 
       - name: Build Windows desktop installer
         shell: pwsh
         run: |
           $env:PATH += ";C:\Program Files (x86)\NSIS\Bin"
+          $version = "${{ inputs.tag }}" -replace '^v', ''
+          $wailsConfig = Get-Content desktop/wails.json -Raw | ConvertFrom-Json
+          $wailsConfig.Info.productVersion = $version
+          $wailsConfig | ConvertTo-Json -Depth 100 | Set-Content desktop/wails.json
           Push-Location desktop
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.3
-          wails build -tags webkit2_40 -nsis -webview2 embed
+          wails build -tags webkit2_40 -nsis -webview2 embed -ldflags "-X github.com/ananthakumaran/paisa/internal/version.Version=$version"
           Pop-Location
           Copy-Item .\desktop\build\bin\paisa-amd64-installer.exe .\paisa-app-windows-amd64.exe
 

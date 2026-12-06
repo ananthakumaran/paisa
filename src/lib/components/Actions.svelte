@@ -6,6 +6,7 @@
   import { obscure } from "../../persisted_store";
   import { goto } from "$app/navigation";
   import ThemeSwitcher from "./ThemeSwitcher.svelte";
+  import DataDirectorySetting from "./DataDirectorySetting.svelte";
 
   async function syncWithLoader(request: Record<string, any>) {
     try {
@@ -77,6 +78,7 @@
   </div>
   <div class="dropdown-menu" id="dropdown-menu4" role="menu">
     <div class="dropdown-content">
+      <DataDirectorySetting compact />
       <a on:click={(_e) => syncWithLoader({ prices: true })} class="dropdown-item icon-text">
         <span class="icon is-small">
           <i class="fas fa-dollar-sign" />

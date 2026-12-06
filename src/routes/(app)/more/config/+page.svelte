@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import type { JSONSchema7 } from "json-schema";
   import JsonSchemaForm from "$lib/components/JsonSchemaForm.svelte";
+  import DataDirectorySetting from "$lib/components/DataDirectorySetting.svelte";
   import _ from "lodash";
   import * as toast from "bulma-toast";
   import { refresh } from "../../../../store";
@@ -65,6 +66,7 @@
   <div class="container is-fluid">
     <div class="columns">
       <div class="column is-12">
+        <DataDirectorySetting />
         {#if schema}
           <div class="box px-3" style="max-width: 1024px;">
             <article class="message">

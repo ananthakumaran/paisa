@@ -28,6 +28,8 @@ jobs:
   ubuntu:
     name: Build Ubuntu desktop and Docker
     runs-on: ubuntu-24.04
+    env:
+      PAISA_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -81,9 +83,12 @@ jobs:
 
       - name: Build Ubuntu desktop application
         run: |
+          VERSION="${PAISA_VERSION#v}"
           cd desktop
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.3
-          wails build -tags webkit2_41
+          jq --arg version "$VERSION" '.Info.productVersion = $version' wails.json > wails.tmp.json
+          mv wails.tmp.json wails.json
+          wails build -tags webkit2_41 -ldflags "-X github.com/ananthakumaran/paisa/internal/version.Version=${VERSION}"
           test -x build/bin/Paisa
 
       - name: Build CLI package (manual opt-in)
@@ -92,7 +97,8 @@ jobs:
           CGO_ENABLED: "1"
         run: |
           mkdir -p dist
-          go build -trimpath -ldflags="-s -w" -o dist/paisa-cli .
+          VERSION="${PAISA_VERSION#v}"
+          go build -trimpath -ldflags="-s -w -X github.com/ananthakumaran/paisa/internal/version.Version=${VERSION}" -o dist/paisa-cli .
 
       - name: Package Ubuntu desktop application
         run: |
@@ -157,6 +163,8 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          build-args: |
+            PAISA_VERSION=${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -213,6 +221,8 @@ jobs:
   windows:
     name: Build Windows desktop
     runs-on: windows-2022
+    env:
+      PAISA_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -247,15 +257,20 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          go build -trimpath -ldflags="-s -w" -o dist/paisa-cli-windows-amd64.exe .
+          $version = $env:PAISA_VERSION -replace '^v', ''
+          go build -trimpath -ldflags="-s -w -X github.com/ananthakumaran/paisa/internal/version.Version=$version" -o dist/paisa-cli-windows-amd64.exe .
 
       - name: Build Windows desktop installer
         shell: pwsh
         run: |
           $env:PATH += ";C:\Program Files (x86)\NSIS\Bin"
+          $version = $env:PAISA_VERSION -replace '^v', ''
+          $wailsConfig = Get-Content desktop/wails.json -Raw | ConvertFrom-Json
+          $wailsConfig.Info.productVersion = $version
+          $wailsConfig | ConvertTo-Json -Depth 100 | Set-Content desktop/wails.json
           Push-Location desktop
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.9.3
-          wails build -tags webkit2_40 -nsis -webview2 embed
+          wails build -tags webkit2_40 -nsis -webview2 embed -ldflags "-X github.com/ananthakumaran/paisa/internal/version.Version=$version"
           Pop-Location
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item .\desktop\build\bin\paisa-amd64-installer.exe .\dist\paisa-app-windows-amd64.exe
@@ -273,6 +288,7 @@ jobs:
     uses: ./.github/workflows/android-build.yml
     with:
       ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+      version: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     permissions:
       contents: read
 

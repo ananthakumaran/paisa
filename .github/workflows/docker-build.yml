@@ -47,5 +47,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          build-args: |
+            PAISA_VERSION=${{ inputs.tag }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

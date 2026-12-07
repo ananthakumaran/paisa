@@ -12,7 +12,7 @@ COPY go.mod go.sum ./
 RUN go mod download && go mod verify
 COPY . .
 COPY --from=web /usr/src/paisa/web/static ./web/static
-ARG PAISA_VERSION=0.8.8.1
+ARG PAISA_VERSION=0.8.8.2
 RUN VERSION="${PAISA_VERSION#v}" && CGO_ENABLED=1 go build -ldflags="-X github.com/ananthakumaran/paisa/internal/version.Version=${VERSION}"
 
 FROM alpine:3.21

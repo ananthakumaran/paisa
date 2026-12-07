@@ -74,7 +74,6 @@ public class MainActivity extends Activity {
     private TextView statusText;
     private TextView statusDetailText;
     private TextView addressText;
-    private TextView folderText;
     private TextView cpuValue;
     private TextView memoryValue;
     private TextView uptimeValue;
@@ -266,18 +265,6 @@ public class MainActivity extends Activity {
         restartParams.leftMargin = dp(8);
         controls.addView(restartButton, restartParams);
 
-        LinearLayout folderCard = card(page);
-        folderCard.addView(text("DATA FOLDER", 11, palette.muted, true));
-        folderText = text("", 13, palette.text, false);
-        folderText.setPadding(0, dp(8), 0, dp(12));
-        folderCard.addView(folderText, matchWrap());
-        folderCard.addView(button("Choose Folder", false, view -> chooseFolder()), matchWrap());
-
-        LinearLayout readyCard = card(page);
-        readyCard.addView(text("HOST STATUS", 11, palette.muted, true));
-        TextView help = text("The server keeps running in the background. Devices on this Wi-Fi network can open the LAN address above.", 13, palette.muted, false);
-        help.setPadding(0, dp(8), 0, 0);
-        readyCard.addView(help, matchWrap());
         return pageScroll(page);
     }
 
@@ -342,7 +329,7 @@ public class MainActivity extends Activity {
         LinearLayout appearance = card(page);
         appearance.addView(text("APPEARANCE", 11, palette.muted, true));
         LinearLayout themeOptions = row(appearance);
-        themeOptions.setPadding(0, dp(10), 0, 0);
+        themeOptions.setPadding(0, dp(12), 0, 0);
         String currentTheme = preferences().getString("theme", "system");
         addThemeOption(themeOptions, "System", "system", currentTheme);
         addThemeOption(themeOptions, "Light", "light", currentTheme);
@@ -418,11 +405,12 @@ public class MainActivity extends Activity {
         option.setGravity(Gravity.CENTER);
         option.setBackground(makeDrawable(isSelected ? palette.raised : palette.card,
                 isSelected ? palette.accent : palette.border, dp(12), dp(1)));
-        option.setPadding(dp(4), dp(11), dp(4), dp(11));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
-        params.rightMargin = dp(5);
-        params.leftMargin = dp(5);
-        params.topMargin = dp(10);
+        option.setIncludeFontPadding(false);
+        option.setPadding(dp(4), 0, dp(4), 0);
+        option.setMinHeight(dp(48));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(48), 1);
+        params.rightMargin = dp(4);
+        params.leftMargin = dp(4);
         parent.addView(option, params);
         option.setOnClickListener(view -> {
             preferences().edit().putString("theme", value).apply();
@@ -699,7 +687,6 @@ public class MainActivity extends Activity {
         } else {
             addressText.setText("Server addresses will appear when Paisa is running.");
         }
-        folderText.setText(preferences().getString(PREF_FOLDER, "No data folder selected"));
         if (snapshot.running || snapshot.starting) {
             cpuValue.setText(snapshot.cpu);
             memoryValue.setText(snapshot.memory);

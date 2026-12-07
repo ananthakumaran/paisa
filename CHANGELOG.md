@@ -2,6 +2,11 @@
 
 ### Unreleased
 
+### 0.8.8.2 (2026-12-07)
+
+* Remove the redundant data-folder and host-status cards from the Android Home screen.
+* Fix the theme selector layout in Android Settings.
+
 ### 0.8.8.1 (2026-12-03)
 
 * Fix the About page version and keep the data directory switch available after changing folders.

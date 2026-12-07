@@ -147,7 +147,7 @@ export function renderMonthlyExpensesTimeline(
   const timeFormat = "MMM-YYYY";
   const MAX_BAR_WIDTH = rem(40);
   const svg = d3.select(id),
-    margin = { top: rem(15), right: rem(30), bottom: rem(60), left: rem(40) },
+    margin = { top: rem(15), right: rem(40), bottom: rem(60), left: rem(40) },
     width =
       document.getElementById(id.substring(1)).parentElement.clientWidth -
       margin.left -
@@ -259,6 +259,7 @@ export function renderMonthlyExpensesTimeline(
 
   const xAxis = g.append("g").attr("class", "axis x");
   const yAxis = g.append("g").attr("class", "axis y");
+  const yAxisRight = g.append("g").attr("class", "axis y");
 
   const bars = g.append("g");
   const line1 = g
@@ -307,6 +308,10 @@ export function renderMonthlyExpensesTimeline(
       .style("text-anchor", "end");
 
     yAxis.transition(t).call(d3.axisLeft(y).tickSize(-width).tickFormat(formatCurrencyCrude));
+    yAxisRight
+      .attr("transform", "translate(" + width + ",0)")
+      .transition(t)
+      .call(d3.axisRight(y).tickFormat(formatCurrencyCrude));
 
     const path = d3
       .line<Point>()

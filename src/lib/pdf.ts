@@ -1,5 +1,13 @@
 import * as pdfjs from "pdfjs-dist";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
+import _ from "lodash";
+import { askPassword } from "./password_prompt";
+
+export class PasswordRequiredError extends Error {
+  constructor() {
+    super("Password required.");
+  }
+}
 
 export type TextItemWithPosition = TextItem & {
   x: number;
@@ -58,16 +66,22 @@ function makeRow(cells: TextItemWithPosition[]): string[] {
  */
 export async function pdf2array(data: ArrayBuffer): Promise<string[][]> {
   const loader = pdfjs.getDocument(data);
-  loader.onPassword = (cb: any) => {
-    const password = prompt(
-      "Please enter the password to open this PDF file. Press cancel to exit."
-    );
-    if (password === null) {
-      throw new Error("Password required.");
-    }
-    cb(password);
-  };
-  const doc = await loader.promise;
+  // pdf.js never settles loader.promise once loading is destroyed, so a
+  // cancelled prompt rejects this promise instead.
+  const cancelled = new Promise<never>((_resolve, reject) => {
+    loader.onPassword = (submit: (password: string) => void, reason: number) => {
+      const incorrect = reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD;
+      askPassword("This PDF file is password protected.", incorrect).then((password) => {
+        if (password === null) {
+          reject(new PasswordRequiredError());
+          loader.destroy().catch(_.noop);
+        } else {
+          submit(password);
+        }
+      });
+    };
+  });
+  const doc = await Promise.race([loader.promise, cancelled]);
 
   const rows: Row[] = [];
   let currentRow: Row = undefined;

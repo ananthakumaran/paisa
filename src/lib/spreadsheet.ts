@@ -2,7 +2,8 @@ import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import _ from "lodash";
 import { format } from "./journal";
-import { pdf2array } from "./pdf";
+import { PasswordRequiredError, pdf2array } from "./pdf";
+import { askPassword } from "./password_prompt";
 import * as XlsxPopulate from "xlsx-populate";
 
 interface Result {
@@ -93,43 +94,60 @@ async function parseXLSX(file: File): Promise<Result> {
     return { data: json };
   } catch (e) {
     if (/password-protected/.test(e.message)) {
-      const password = prompt(
-        "Please enter the password to open this XLSX file. Press cancel to exit."
-      );
-      if (password === null) {
-        return { data: [], error: "Password required." };
-      }
-
-      try {
-        const workbook = await XlsxPopulate.fromDataAsync(buffer, { password });
-        const sheet = workbook.sheet(0);
-        if (sheet) {
-          let json = sheet.usedRange().value();
-          json = _.map(json, (row) => {
-            return _.map(row, (cell) => {
-              if (cell) {
-                return cell.toString();
-              }
-              return "";
-            });
-          });
-
-          return { data: json };
-        }
-      } catch (e) {
-        // follow through to the error below
-      }
-
-      return { data: [], error: "Unable to parse Password protected XLSX" };
+      return parsePasswordProtectedXLSX(buffer);
     }
     throw e;
   }
 }
 
+async function parsePasswordProtectedXLSX(buffer: ArrayBuffer): Promise<Result> {
+  let incorrect = false;
+  for (;;) {
+    const password = await askPassword("This XLSX file is password protected.", incorrect);
+    if (password === null) {
+      return { data: [], error: "Password required." };
+    }
+
+    let workbook: any;
+    try {
+      // Node's ESM loader exposes this CommonJS module only as `default`.
+      const populate = (XlsxPopulate as any).default ?? XlsxPopulate;
+      workbook = await populate.fromDataAsync(buffer, { password });
+    } catch (e) {
+      incorrect = true;
+      continue;
+    }
+
+    const sheet = workbook.sheet(0);
+    if (!sheet) {
+      return { data: [], error: "Unable to parse Password protected XLSX" };
+    }
+
+    let json = sheet.usedRange().value();
+    json = _.map(json, (row) => {
+      return _.map(row, (cell) => {
+        if (cell) {
+          return cell.toString();
+        }
+        return "";
+      });
+    });
+
+    return { data: json };
+  }
+}
+
 async function parsePDF(file: File): Promise<Result> {
   const buffer = await readFile(file);
-  const array = await pdf2array(buffer);
-  return { data: array };
+  try {
+    const array = await pdf2array(buffer);
+    return { data: array };
+  } catch (e) {
+    if (e instanceof PasswordRequiredError) {
+      return { data: [], error: e.message };
+    }
+    throw e;
+  }
 }
 
 function readFile(file: File): Promise<ArrayBuffer> {

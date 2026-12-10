@@ -11,13 +11,11 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/google/btree"
 	"github.com/shopspring/decimal"
 	log "github.com/sirupsen/logrus"
 
 	"github.com/ananthakumaran/paisa/internal/config"
 	"github.com/ananthakumaran/paisa/internal/model/price"
-	"github.com/ananthakumaran/paisa/internal/utils"
 )
 
 var UserAgents = []string{
@@ -82,6 +80,11 @@ func (r *Result) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
+	for _, quote := range raw.Indicators.Quote {
+		if len(quote.Close) != len(raw.Timestamp) {
+			return fmt.Errorf("mismatched timestamps (%d) and closes (%d)", len(raw.Timestamp), len(quote.Close))
+		}
+	}
 	*r = Result{
 		Meta:       raw.Meta,
 		Timestamp:  make([]int64, 0, len(raw.Timestamp)),
@@ -109,18 +112,13 @@ func (r *Result) UnmarshalJSON(data []byte) error {
 
 type Chart struct {
 	Result []Result
+	Error  *struct {
+		Code        string
+		Description string
+	}
 }
 type Response struct {
 	Chart Chart
-}
-
-type ExchangePrice struct {
-	Timestamp int64
-	Close     float64
-}
-
-func (p ExchangePrice) Less(o btree.Item) bool {
-	return p.Timestamp < (o.(ExchangePrice).Timestamp)
 }
 
 func GetHistory(ticker string, commodityName string) ([]*price.Price, error) {
@@ -130,37 +128,19 @@ func GetHistory(ticker string, commodityName string) ([]*price.Price, error) {
 		return nil, err
 	}
 
-	var prices []*price.Price
+	if len(response.Chart.Result) == 0 {
+		return nil, fmt.Errorf("Yahoo Finance %s: no price history", ticker)
+	}
 	result := response.Chart.Result[0]
-	needExchangePrice := false
-	var exchangePrice *btree.BTree
-
-	if !utils.IsCurrency(result.Meta.Currency) {
-		needExchangePrice = true
-		exchangeResponse, err := getTicker(fmt.Sprintf("%s%s=X", result.Meta.Currency, config.DefaultCurrency()))
-		if err != nil {
-			return nil, err
-		}
-
-		exchangeResult := exchangeResponse.Chart.Result[0]
-
-		exchangePrice = btree.New(2)
-		for i, t := range exchangeResult.Timestamp {
-			exchangePrice.ReplaceOrInsert(ExchangePrice{Timestamp: t, Close: exchangeResult.Indicators.Quote[0].Close[i]})
-		}
+	if len(result.Indicators.Quote) == 0 || len(result.Timestamp) == 0 {
+		return nil, fmt.Errorf("Yahoo Finance %s: no price history", ticker)
 	}
 
+	var prices []*price.Price
 	for i, timestamp := range result.Timestamp {
 		date := time.Unix(timestamp, 0)
 		value := result.Indicators.Quote[0].Close[i]
-
-		if needExchangePrice {
-			exchangePrice := utils.BTreeDescendFirstLessOrEqual(exchangePrice, ExchangePrice{Timestamp: timestamp})
-			value = value * exchangePrice.Close
-		}
-
 		price := price.Price{Date: date, CommodityType: config.Stock, CommodityID: ticker, CommodityName: commodityName, Value: decimal.NewFromFloat(value)}
-
 		prices = append(prices, &price)
 	}
 	return prices, nil
@@ -188,9 +168,15 @@ func getTicker(ticker string) (*Response, error) {
 	}
 
 	var response Response
-	err = json.Unmarshal(respBytes, &response)
-	if err != nil {
-		return nil, err
+	decodeErr := json.Unmarshal(respBytes, &response)
+	if chartErr := response.Chart.Error; decodeErr == nil && chartErr != nil {
+		return nil, fmt.Errorf("Yahoo Finance %s (HTTP %d): %s: %s", ticker, resp.StatusCode, chartErr.Code, chartErr.Description)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("Yahoo Finance %s: HTTP %d %s", ticker, resp.StatusCode, http.StatusText(resp.StatusCode))
+	}
+	if decodeErr != nil {
+		return nil, fmt.Errorf("Yahoo Finance %s: invalid response: %w", ticker, decodeErr)
 	}
 
 	return &response, nil
@@ -208,7 +194,7 @@ func (p *YahooPriceProvider) Label() string {
 }
 
 func (p *YahooPriceProvider) Description() string {
-	return "Supports a large set of stocks, ETFs, mutual funds, currencies, bonds, commodities, and cryptocurrencies. The stock price will be automatically converted to your default currency using the yahoo exchange rate."
+	return "Supports a large set of stocks, ETFs, mutual funds, currencies, bonds, commodities, and cryptocurrencies."
 }
 
 func (p *YahooPriceProvider) AutoCompleteFields() []price.AutoCompleteField {

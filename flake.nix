@@ -13,7 +13,7 @@
     ] (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
-        version = "0.7.8";
+        version = "0.8.1";
         hledger = hledger-pkgs.legacyPackages.${system};
         frontend = pkgs.buildNpmPackage {
           pname = "paisa-frontend";
@@ -36,6 +36,10 @@
         devShells.default = import ./shell.nix {
           inherit pkgs;
           inherit hledger;
+        };
+        devShells.beancount3 = import ./shell.nix {
+          inherit pkgs hledger;
+          beancount3 = true;
         };
 
         packages.default = pkgs.buildGoModule {

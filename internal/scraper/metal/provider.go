@@ -18,11 +18,11 @@ type PriceProvider struct {
 }
 
 func (p *PriceProvider) Code() string {
-	return "com-purifiedbytes-metal"
+	return "com-finbodhi-metal"
 }
 
 func (p *PriceProvider) Label() string {
-	return "Purified Bytes Metals India"
+	return "FinBodhi Metals India"
 }
 
 func (p *PriceProvider) Description() string {
@@ -50,7 +50,7 @@ func (p *PriceProvider) ClearCache(db *gorm.DB) {
 }
 
 func (p *PriceProvider) GetPrices(code string, commodityName string) ([]*price.Price, error) {
-	log.Info("Fetching Metal price history from Purified Bytes")
+	log.Info("Fetching Metal price history from FinBodhi")
 	url := fmt.Sprintf("https://india.finbodhi.com/api/metal/%s/price.json", code)
 	resp, err := http.Get(url)
 	if err != nil {
@@ -78,6 +78,11 @@ func (p *PriceProvider) GetPrices(code string, commodityName string) ([]*price.P
 		return nil, err
 	}
 
+	gramsPerQuote := decimal.NewFromInt(10)
+	if code == "silver-999" {
+		gramsPerQuote = decimal.NewFromInt(1000)
+	}
+
 	var prices []*price.Price
 	for _, data := range result.Data {
 		date, err := time.ParseInLocation("2006-01-02", data.Date, config.TimeZone())
@@ -85,7 +90,7 @@ func (p *PriceProvider) GetPrices(code string, commodityName string) ([]*price.P
 			return nil, err
 		}
 
-		price := price.Price{Date: date, CommodityType: config.Metal, CommodityID: code, CommodityName: commodityName, Value: data.Close.Div(decimal.NewFromInt(10))}
+		price := price.Price{Date: date, CommodityType: config.Metal, CommodityID: code, CommodityName: commodityName, Value: data.Close.Div(gramsPerQuote)}
 		prices = append(prices, &price)
 	}
 	return prices, nil

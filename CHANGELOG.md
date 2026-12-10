@@ -1,5 +1,89 @@
 # CHANGELOG
 
+### Unreleased
+
+* Fix first-run setup emptying an existing `main.ledger` when `paisa.yaml` is missing.
+* Let users create the configured journal from the editor when no journal files exist. ([#372](https://github.com/ananthakumaran/paisa/issues/372))
+
+#### Breaking Changes :rotating_light:
+
+**Docker images now run as UID/GID `10001:10001` and store data in `/data/paisa`.** ([#124](https://github.com/ananthakumaran/paisa/issues/124))
+
+To upgrade an existing Docker installation:
+
+1. Stop Paisa and back up its data.
+2. Keep the same host directory or named volume, but change the container mount destination from `/root/Documents/paisa` to `/data/paisa`.
+3. Update any absolute paths that use the old location, including `PAISA_CONFIG` if set. Paths relative to `paisa.yaml` do not need to change.
+4. Make sure UID/GID `10001:10001` can write to the mounted directory and files. On Linux, if the bind mount is already owned by your user, you can instead pass `--user "$(id -u):$(id -g)" -e PAISA_DISABLE_LOG_FILE=true`.
+5. Restart Paisa and check that it loaded your existing config and data.
+
+To run as root with the **new layout**, add `--user 0:0` (Compose: `user: "0:0"`). To temporarily keep the **old layout** too, use the old mount destination and restore the working directory and environment:
+
+```sh
+docker run --user 0:0 --workdir /root \
+  -e HOME=/root -e XDG_DOCUMENTS_DIR=/root/Documents \
+  --mount type=bind,source=/path/to/existing/paisa,target=/root/Documents/paisa \
+  -p 127.0.0.1:7500:7500 ananthakumaran/paisa:latest
+```
+
+In Compose, use the equivalent `user`, `working_dir`, `environment`, and `volumes` settings.
+
+### 0.8.1 (2026-10-05)
+
+* Add System theme mode to the app and documentation, following your device's light/dark preference by default.
+* `paisa serve` now listens only on `127.0.0.1` by default. For network access, pass `--host 0.0.0.0` or an explicit interface address. Docker images still listen on all interfaces inside the container. ([#333](https://github.com/ananthakumaran/paisa/issues/333))
+* Support Beancount 3 with standalone `beanquery`, while retaining Beancount 2 support. ([#331](https://github.com/ananthakumaran/paisa/issues/331))
+* Fix price sync for quoted commodity names and handle unexpected Yahoo Finance responses without panicking.
+* Embed timezone data for reliable timezone handling.
+* Fix Indian capital gains calculations and add listed-debt support.
+* Allow newlines and additional escaped characters in import data.
+
+### 0.8.0 (2026-11-15)
+
+* Choose the currency of downloaded investment prices for every price provider.
+* Add a `currency` commodity type for exchange rates.
+* Add FinBodhi providers for stocks, mutual funds, and SIFs.
+* Rename Purified Bytes price providers to FinBodhi and migrate existing configuration codes.
+* Report incomplete exchange-rate settings and missing historical rates.
+* Fix silver prices being 100 times too high ([#353](https://github.com/ananthakumaran/paisa/issues/353)). Select **Update Prices** to refresh existing prices.
+* Skip investment-return calculations for checking accounts.
+* Fix payment statuses for rounded credit-card bills and double-counted budget rollovers in projected balances.
+* Fix expense chart label overlaps and budget amount styling.
+* Fix Beancount commodities containing digits and hledger forecast detection with automatic postings.
+* Fix validation of nested journal includes, reject journal filenames with mismatched extensions, and support import columns beyond Z and locale-aware number formats.
+
+#### Breaking Changes :rotating_light:
+
+**Yahoo and Alpha Vantage users need to check their price settings.**
+You now choose the currency in which prices are supplied, and add an
+exchange rate when it differs from the currency used in your reports.
+
+For example, suppose your reports use INR and you own Apple shares.
+Yahoo supplies Apple's price in USD. Set it up as follows:
+
+1. Under **Configuration → Commodities**, open Apple's price settings.
+   Set **Quote commodity** to **USD**. This field means “the currency of
+   the price supplied by the provider.”
+2. Add another entry named **USD**, with **Type: currency**. Choose
+   **Yahoo Finance** as its price provider and **USDINR=X** as its code.
+   This supplies the number of rupees worth one dollar.
+3. Save the configuration.
+4. Select **Update Prices** from the top-right menu.
+
+If an investment's price is already in the currency used in your reports,
+leave **Quote commodity** empty.
+
+MFAPI and FinBodhi's Indian mutual funds, NPS, SIFs, and metals supply
+prices in INR. If your reports use another currency, choose **INR** in
+their price settings and add the corresponding exchange rate. See the
+[example for USD reports](https://paisa.fyi/reference/commodities/#reporting-in-another-currency).
+
+FinBodhi's US stocks and GIFT City funds are quoted in USD. Use **USD**
+as their quote commodity and add an exchange rate if needed.
+
+Your existing transactions, including purchases written as `@ 100 USD`,
+can stay unchanged. Keep any exchange rates already written in your journal.
+
 ### 0.7.8 (2026-10-21)
 
 * Fix path traversal allowing file reads and backup deletion outside the ledger and sheet directories ([#420](https://github.com/ananthakumaran/paisa/issues/420)).

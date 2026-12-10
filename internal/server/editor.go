@@ -78,12 +78,15 @@ func DeleteBackups(file LedgerFile) gin.H {
 }
 
 func SaveFile(db *gorm.DB, file LedgerFile) gin.H {
+	path := config.GetJournalPath()
+	if extension := filepath.Ext(path); extension != "" && filepath.Ext(file.Name) != extension {
+		return gin.H{"errors": []ledger.LedgerFileError{}, "saved": false, "message": "File name must end with " + extension}
+	}
 	errors, _, err := validateFile(file)
 	if err != nil {
 		return gin.H{"errors": errors, "saved": false, "message": "Validation failed"}
 	}
 
-	path := config.GetJournalPath()
 	dir := filepath.Dir(path)
 
 	filePath, err := utils.BuildSubPath(dir, file.Name)
@@ -107,11 +110,7 @@ func SaveFile(db *gorm.DB, file LedgerFile) gin.H {
 	}
 
 	var perm os.FileMode = 0644
-	if err == nil {
-		if file.Operation == "create" {
-			return gin.H{"errors": errors, "saved": false, "message": "File already exists"}
-		}
-
+	if err == nil && file.Operation != "create" {
 		perm = fileStat.Mode().Perm()
 		existingContent, err := os.ReadFile(filePath)
 		if err != nil {
@@ -126,7 +125,14 @@ func SaveFile(db *gorm.DB, file LedgerFile) gin.H {
 		}
 	}
 
-	err = os.WriteFile(filePath, []byte(file.Content), perm)
+	if file.Operation == "create" {
+		err = createLedgerFile(filePath, file.Content, perm)
+		if os.IsExist(err) {
+			return gin.H{"errors": errors, "saved": false, "message": "File already exists"}
+		}
+	} else {
+		err = os.WriteFile(filePath, []byte(file.Content), perm)
+	}
 	if err != nil {
 		log.Warn(err)
 		return gin.H{"errors": errors, "saved": false, "message": "Failed to write file"}
@@ -137,6 +143,19 @@ func SaveFile(db *gorm.DB, file LedgerFile) gin.H {
 	return gin.H{"errors": errors, "saved": true, "file": readLedgerFileWithVersions(dir, filePath)}
 }
 
+func createLedgerFile(path, content string, perm os.FileMode) error {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+	if err != nil {
+		return err
+	}
+	_, writeErr := file.WriteString(content)
+	closeErr := file.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	return closeErr
+}
+
 func ValidateFile(file LedgerFile) gin.H {
 	errors, output, _ := validateFile(file)
 	return gin.H{"errors": errors, "output": output}
@@ -144,10 +163,21 @@ func ValidateFile(file LedgerFile) gin.H {
 
 func validateFile(file LedgerFile) ([]ledger.LedgerFileError, string, error) {
 	path := config.GetJournalPath()
+	if file.Name != "" {
+		filePath, err := utils.BuildSubPath(filepath.Dir(path), file.Name)
+		if err != nil || filePath == filepath.Clean(filepath.Dir(path)) {
+			return []ledger.LedgerFileError{{LineFrom: 1, LineTo: 1, Message: "Invalid file name"}}, "", os.ErrInvalid
+		}
+		path = filePath
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return []ledger.LedgerFileError{{LineFrom: 1, LineTo: 1, Message: err.Error()}}, "", err
+	}
 
 	tmpfile, err := os.CreateTemp(filepath.Dir(path), "paisa-tmp-")
 	if err != nil {
-		log.Fatal(err)
+		return []ledger.LedgerFileError{{LineFrom: 1, LineTo: 1, Message: err.Error()}}, "", err
 	}
 
 	defer os.Remove(tmpfile.Name())

@@ -9,7 +9,8 @@
     "Income:CapitalGains:Equity:AAPL",
     "Expenses:Charges",
     "Assets:Dollar",
-    "Income:Interest:Checking"
+    "Income:Interest:Checking",
+    "Assets:Equity:AXIS SMALL CAP FUND - DIRECT PLAN"
   ],
   "config": {
     "journal_path": "main.ledger",
@@ -178,12 +179,19 @@
                     "integer"
                   ]
                 },
+                "commodity": {
+                  "description": "Commodity in which the fetched price is quoted. Defaults to your default currency when omitted or empty.",
+                  "type": "string"
+                },
                 "provider": {
                   "enum": [
                     "in-mfapi",
+                    "com-finbodhi-mutualfund",
                     "com-yahoo",
-                    "com-purifiedbytes-nps",
-                    "com-purifiedbytes-metal",
+                    "com-finbodhi-stock",
+                    "com-finbodhi-nps",
+                    "com-finbodhi-sif",
+                    "com-finbodhi-metal",
                     "co-alphavantage",
                     "com-allratestoday"
                   ],
@@ -201,6 +209,7 @@
               "enum": [
                 "",
                 "debt",
+                "listed_debt",
                 "equity",
                 "equity65",
                 "equity35",
@@ -211,9 +220,11 @@
             "type": {
               "enum": [
                 "mutualfund",
+                "sif",
                 "stock",
                 "nps",
                 "metal",
+                "currency",
                 "unknown"
               ],
               "type": "string"

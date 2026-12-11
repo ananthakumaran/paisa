@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing version tag to build (for example v0.8.6.3)"
+        description: "Version tag to build, or 'build-only' for the selected branch without publishing"
         required: true
         type: string
       build_cli:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.tag == 'build-only' && github.ref || inputs.tag || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -63,6 +63,7 @@ jobs:
         run: |
           $env:PATH += ";C:\Program Files (x86)\NSIS\Bin"
           $version = "${{ inputs.tag }}" -replace '^v', ''
+          if ($version -eq "build-only") { $version = "0.0.0.0" }
           $wailsConfig = Get-Content desktop/wails.json -Raw | ConvertFrom-Json
           $wailsConfig.Info.productVersion = $version
           $wailsConfig | ConvertTo-Json -Depth 100 | Set-Content desktop/wails.json
@@ -73,7 +74,7 @@ jobs:
           Copy-Item .\desktop\build\bin\paisa-amd64-installer.exe .\paisa-app-windows-amd64.exe
 
       - name: Publish Windows assets
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != 'build-only' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
@@ -85,7 +86,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish Windows CLI asset (manual opt-in)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_cli }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_cli && inputs.tag != 'build-only' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
@@ -94,3 +95,13 @@ jobs:
           files: dist/paisa-cli-windows-amd64.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Windows build artifact
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.tag == 'build-only' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: paisa-windows-build
+          path: |
+            paisa-app-windows-amd64.exe
+            dist/paisa-cli-windows-amd64.exe
+          if-no-files-found: error

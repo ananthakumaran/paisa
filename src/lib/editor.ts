@@ -50,10 +50,24 @@ function transactionCompletion(
     const matchingPayeeNotes = payeeHistory.filter((note) =>
       note.toLocaleLowerCase().includes(typed.toLocaleLowerCase())
     );
+    const matchingPayeeDetails = payees.flatMap((details) => {
+      const separator = details.indexOf("|");
+      if (
+        separator < 0 ||
+        details.slice(0, separator).trim().toLocaleLowerCase() !== payee.toLocaleLowerCase()
+      ) {
+        return [];
+      }
+
+      const memo = details.slice(separator + 1).trimStart();
+      return memo.toLocaleLowerCase().includes(typed.toLocaleLowerCase()) ? [memo] : [];
+    });
     const matchingHistory = (matchingPayeeNotes.length > 0 ? matchingPayeeNotes : notes).filter(
       (note) => note.toLocaleLowerCase().includes(typed.toLocaleLowerCase())
     );
-    const options = _.uniq(matchingHistory).map((note) => ({ label: note }));
+    const options = _.uniq([...matchingPayeeDetails, ...matchingHistory]).map((note) => ({
+      label: note
+    }));
     return { from, options, validFor: /^[^|]*$/ };
   }
 

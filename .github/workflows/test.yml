@@ -20,3 +20,23 @@ jobs:
         nix develop --command make test
     - name: Test Beancount 3 against the shared regression fixture
       run: nix develop .#beancount3 --command env -u PAISA_CONFIG TZ=UTC node --import=tsx --test-name-pattern='^inr-beancount$' --test tests/regression.test.ts
+
+  mac-desktop-build:
+    runs-on: macos-15
+    steps:
+    - uses: actions/checkout@v2.4.0
+    - uses: actions/setup-node@v3
+      with:
+        node-version: 24
+        cache: npm
+    - uses: actions/setup-go@v4
+      with:
+        go-version: '1.26.6'
+    - run: |
+        npm install
+        npm run build
+    - name: Build macOS desktop app
+      working-directory: desktop
+      run: |
+        go install "github.com/wailsapp/wails/v2/cmd/wails@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+        wails build -m -nosyncgomod -skipbindings -s -nopackage

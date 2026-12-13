@@ -5,7 +5,7 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-FROM golang:1.24-alpine3.21 AS go
+FROM golang:1.26-alpine3.23 AS go
 WORKDIR /usr/src/paisa
 RUN apk --no-cache add sqlite gcc g++
 COPY go.mod go.sum ./
@@ -14,7 +14,7 @@ COPY . .
 COPY --from=web /usr/src/paisa/web/static ./web/static
 RUN CGO_ENABLED=1 go build
 
-FROM alpine:3.21
+FROM alpine:3.23
 RUN apk --no-cache add ca-certificates ledger tzdata \
     && addgroup -g 10001 paisa \
     && adduser -D -u 10001 -G paisa -h /home/paisa paisa \

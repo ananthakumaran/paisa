@@ -30,7 +30,7 @@ jobs:
         nix-build ledger.nix
         cp ./result/bin/ledger internal/binary/ledger
         cd desktop
-        go install github.com/wailsapp/wails/v2/cmd/wails@latest
+        go install "github.com/wailsapp/wails/v2/cmd/wails@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
         wails doctor
         wails build -tags webkit2_40
         cp build/bin/Paisa build/linux/usr/local/bin

@@ -4,9 +4,18 @@
   beancount3 ? false,
 }:
 
+let
+  # Use the project's Wails version, not the one packaged by nixpkgs.
+  wails = pkgs.writeShellScriptBin "wails" ''
+    module=github.com/wailsapp/wails/v2
+    version=$(${pkgs.go_1_26}/bin/go list -mod=readonly -m -f '{{.Version}}' "$module") || exit 1
+    exec ${pkgs.go_1_26}/bin/go run "$module/cmd/wails@$version" "$@"
+  '';
+in
 pkgs.mkShell {
   nativeBuildInputs = [
     pkgs.go_1_26
+    wails
     pkgs.gotools
     pkgs.gopls
     pkgs.sqlite
@@ -31,7 +40,12 @@ pkgs.mkShell {
         pkgs.python3Packages.beancount_2
       ]
   )
-  ++ (pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.wails);
+  ++ (pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.pkg-config);
+
+  buildInputs = pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+    pkgs.gtk3
+    pkgs.webkitgtk_4_1
+  ];
 
   shellHook = ''
     export CGO_ENABLED=1

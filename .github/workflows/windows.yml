@@ -32,7 +32,7 @@ jobs:
         $env:PATH += ";C:\Program Files (x86)\NSIS\Bin"
         cd desktop
         go install "github.com/wailsapp/wails/v2/cmd/wails@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
-        wails build -tags webkit2_40 -nsis -webview2 embed
+        wails build -nosyncgomod -nsis -webview2 embed
         cd ..
         cp .\desktop\build\bin\paisa-amd64-installer.exe paisa-app-windows-amd64.exe
     - name: Release

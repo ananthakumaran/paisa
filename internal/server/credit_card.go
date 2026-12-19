@@ -26,6 +26,8 @@ type CreditCardSummary struct {
 	CreditLimit    decimal.Decimal                       `json:"creditLimit"`
 	YearlySpends   map[string]map[string]decimal.Decimal `json:"yearlySpends"`
 	ExpirationDate time.Time                             `json:"expirationDate"`
+	Closed         bool                                  `json:"closed"`
+	ClosedDate     *time.Time                            `json:"closedDate"`
 }
 
 type CreditCardBill struct {
@@ -96,6 +98,10 @@ func buildCreditCard(db *gorm.DB, creditCardConfig config.CreditCard, ps []posti
 	if includePostings {
 		ys = yearlySpends(db, expirationDate, ps)
 	}
+	var closedDate *time.Time
+	if d, err := time.ParseInLocation("2006-01-02", creditCardConfig.ClosedDate, config.TimeZone()); err == nil {
+		closedDate = &d
+	}
 	return CreditCardSummary{
 		Account:        creditCardConfig.Account,
 		Network:        creditCardConfig.Network,
@@ -105,6 +111,8 @@ func buildCreditCard(db *gorm.DB, creditCardConfig config.CreditCard, ps []posti
 		CreditLimit:    decimal.NewFromInt(int64(creditCardConfig.CreditLimit)),
 		YearlySpends:   ys,
 		ExpirationDate: expirationDate,
+		Closed:         creditCardConfig.Closed == config.Yes,
+		ClosedDate:     closedDate,
 	}
 }
 

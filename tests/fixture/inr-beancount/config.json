@@ -259,6 +259,31 @@
               "description": "Name of the credit card account",
               "type": "string"
             },
+            "closed": {
+              "description": "Mark the card as closed. Closed cards are shown last and greyed out",
+              "enum": [
+                "",
+                "yes",
+                "no"
+              ],
+              "type": "string",
+              "ui:widget": "boolean"
+            },
+            "closed_date": {
+              "description": "Date the card was closed (optional)",
+              "oneOf": [
+                {
+                  "format": "date"
+                },
+                {
+                  "enum": [
+                    ""
+                  ],
+                  "type": "string"
+                }
+              ],
+              "type": "string"
+            },
             "credit_limit": {
               "description": "Credit limit of the card",
               "minimum": 1,

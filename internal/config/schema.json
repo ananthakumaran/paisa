@@ -1119,6 +1119,25 @@
             "type": "string",
             "description": "Expiration date of the card",
             "format": "date"
+          },
+          "closed": {
+            "ui:widget": "boolean",
+            "type": "string",
+            "description": "Mark the card as closed. Closed cards are shown last and greyed out",
+            "enum": ["", "yes", "no"]
+          },
+          "closed_date": {
+            "type": "string",
+            "oneOf": [
+              {
+                "format": "date"
+              },
+              {
+                "type": "string",
+                "enum": [""]
+              }
+            ],
+            "description": "Date the card was closed (optional)"
           }
         },
         "required": [

@@ -74,7 +74,9 @@
       ],
       "creditLimit": 100000,
       "yearlySpends": {},
-      "expirationDate": "2030-10-31T00:00:00Z"
+      "expirationDate": "2030-10-31T00:00:00Z",
+      "closed": false,
+      "closedDate": null
     }
   ]
 }

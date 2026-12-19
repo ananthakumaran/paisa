@@ -309,4 +309,8 @@ credit_cards:
     # Required, the last 4 digits of the card number
     expiration_date: "2029-05-01"
     # Required, the expiration date of the card
+    closed: "yes"
+    # Optional, default no, set to yes once the card is closed
+    closed_date: "2026-03-15"
+    # Optional, the date the card was closed
 ```

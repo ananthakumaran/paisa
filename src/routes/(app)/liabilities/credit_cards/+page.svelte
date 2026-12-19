@@ -7,9 +7,14 @@
 
   let isEmpty = false;
   let creditCards: CreditCardSummary[] = [];
+  let showClosed = false;
+  $: closedCount = _.filter(creditCards, "closed").length;
+  $: visibleCards = showClosed ? creditCards : _.reject(creditCards, "closed");
 
   onMount(async () => {
     ({ creditCards } = await ajax("/api/credit_cards"));
+    // closed cards last; stable sort keeps config order otherwise
+    creditCards = _.sortBy(creditCards, (c) => c.closed);
     if (_.isEmpty(creditCards)) {
       isEmpty = true;
     }
@@ -20,8 +25,14 @@
   <div class="container is-fluid">
     <div class="columns flex-wrap">
       <div class="column is-12">
+        {#if closedCount > 0}
+          <label class="checkbox is-size-7 has-text-grey mb-3">
+            <input type="checkbox" bind:checked={showClosed} />
+            Show closed cards ({closedCount})
+          </label>
+        {/if}
         <div class="credit-card-container">
-          {#each creditCards as creditCard}
+          {#each visibleCards as creditCard}
             <CreditCardCard {creditCard} />
           {/each}
         </div>

@@ -23,7 +23,10 @@
   $: bill = lastBill(creditCard);
 </script>
 
-<div class="credit-card box p-3 m-0 flex-col justify-between">
+<div
+  class="credit-card box p-3 m-0 flex-col justify-between"
+  style={creditCard.closed ? "filter: grayscale(1); opacity: 0.6;" : ""}
+>
   <div class="is-flex justify-between has-text-weight-bold is-size-5">
     <div style="margin: 35px 0 0 15px;" class="flex items-center opacity-20">
       <svg
@@ -60,12 +63,26 @@
       >
         <span class="custom-icon">{iconText(creditCard.account)}</span>
         <span>{restName(restName(creditCard.account))}</span>
+        {#if creditCard.closed}<span class="tag is-dark ml-2"
+            >Closed{creditCard.closedDate
+              ? " " + creditCard.closedDate.format("MMM YYYY")
+              : ""}</span
+          >{/if}
       </a>
     </div>
   </div>
   <div class="flex justify-between">
     <div class="flex flex-col">
-      {#if bill}
+      {#if creditCard.closed}
+        <div class="is-size-7">
+          <span class="has-text-grey">Status</span>
+        </div>
+        <div>
+          <span class="is-size-4 has-text-grey-dark"
+            >{Math.abs(creditCard.balance) < 1 ? "Paid off" : "Outstanding"}</span
+          >
+        </div>
+      {:else if bill}
         <div class="is-size-7">
           <span class="has-text-grey">Amount Due</span>
         </div>

@@ -518,6 +518,8 @@ export interface CreditCardSummary {
   bills: CreditCardBill[];
   creditLimit: number;
   expirationDate: dayjs.Dayjs;
+  closed: boolean;
+  closedDate: dayjs.Dayjs | null;
   yearlySpends: { [year: string]: { [month: string]: number } };
 }
 

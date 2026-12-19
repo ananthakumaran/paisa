@@ -129,13 +129,15 @@ type AllocationTarget struct {
 }
 
 type CreditCard struct {
-	Account         string `json:"account" yaml:"account"`
-	CreditLimit     int    `json:"credit_limit" yaml:"credit_limit"`
-	StatementEndDay int    `json:"statement_end_day" yaml:"statement_end_day"`
-	DueDay          int    `json:"due_day" yaml:"due_day"`
-	Network         string `json:"network" yaml:"network"`
-	Number          string `json:"number" yaml:"number"`
-	ExpirationDate  string `json:"expiration_date" yaml:"expiration_date"`
+	Account         string   `json:"account" yaml:"account"`
+	CreditLimit     int      `json:"credit_limit" yaml:"credit_limit"`
+	StatementEndDay int      `json:"statement_end_day" yaml:"statement_end_day"`
+	DueDay          int      `json:"due_day" yaml:"due_day"`
+	Network         string   `json:"network" yaml:"network"`
+	Number          string   `json:"number" yaml:"number"`
+	ExpirationDate  string   `json:"expiration_date" yaml:"expiration_date"`
+	Closed          BoolType `json:"closed" yaml:"closed"`
+	ClosedDate      string   `json:"closed_date" yaml:"closed_date"`
 }
 
 type Config struct {

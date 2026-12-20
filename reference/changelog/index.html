@@ -1504,6 +1504,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#082-2026-12-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.8.2 (2026-12-20)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.8.2 (2026-12-20)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#breaking-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Breaking Changes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#081-2026-10-05" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1527,7 +1555,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#breaking-changes" class="md-nav__link">
+  <a href="#breaking-changes_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Breaking Changes
@@ -1742,7 +1770,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#breaking-changes_1" class="md-nav__link">
+  <a href="#breaking-changes_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Breaking Changes
@@ -1803,7 +1831,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#breaking-changes_2" class="md-nav__link">
+  <a href="#breaking-changes_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Breaking Changes
@@ -1831,7 +1859,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#breaking-changes_3" class="md-nav__link">
+  <a href="#breaking-changes_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Breaking Changes
@@ -2451,6 +2479,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#082-2026-12-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.8.2 (2026-12-20)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.8.2 (2026-12-20)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#breaking-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Breaking Changes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#081-2026-10-05" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2474,7 +2530,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#breaking-changes" class="md-nav__link">
+  <a href="#breaking-changes_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Breaking Changes
@@ -2689,7 +2745,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#breaking-changes_1" class="md-nav__link">
+  <a href="#breaking-changes_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Breaking Changes
@@ -2750,7 +2806,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#breaking-changes_2" class="md-nav__link">
+  <a href="#breaking-changes_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Breaking Changes
@@ -2778,7 +2834,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#breaking-changes_3" class="md-nav__link">
+  <a href="#breaking-changes_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Breaking Changes
@@ -2859,6 +2915,31 @@
 
 <h1 id="release-changelog">Release Changelog<a class="headerlink" href="#release-changelog" title="Permanent link">&para;</a></h1>
 <h3 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h3>
+<h3 id="082-2026-12-20">0.8.2 (2026-12-20)<a class="headerlink" href="#082-2026-12-20" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Fix first-run setup emptying an existing <code>main.ledger</code> when <code>paisa.yaml</code> is missing.</li>
+<li>Let users create the configured journal from the editor when no journal files exist. (<a href="https://github.com/ananthakumaran/paisa/issues/372">#372</a>)</li>
+<li>Show amounts on both sides of the monthly and yearly expense timelines.</li>
+<li>Fix JavaScript dialogs in the macOS desktop app. (<a href="https://github.com/ananthakumaran/paisa/issues/376">#376</a>)</li>
+<li>Add a <a href="https://paisa.fyi/getting-started/installation/#docker">Docker Compose example</a> to the installation guide.</li>
+</ul>
+<h4 id="breaking-changes">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes" title="Permanent link">&para;</a></h4>
+<p><strong>Docker images now run as UID/GID <code>10001:10001</code> and store data in <code>/data/paisa</code>.</strong> (<a href="https://github.com/ananthakumaran/paisa/issues/124">#124</a>)</p>
+<p>To upgrade an existing Docker installation:</p>
+<ol>
+<li>Stop Paisa and back up its data.</li>
+<li>Keep the same host directory or named volume, but change the container mount destination from <code>/root/Documents/paisa</code> to <code>/data/paisa</code>.</li>
+<li>Update any absolute paths that use the old location, including <code>PAISA_CONFIG</code> if set. Paths relative to <code>paisa.yaml</code> do not need to change.</li>
+<li>Make sure UID/GID <code>10001:10001</code> can write to the mounted directory and files. On Linux, if the bind mount is already owned by your user, you can instead pass <code>--user "$(id -u):$(id -g)" -e PAISA_DISABLE_LOG_FILE=true</code>.</li>
+<li>Restart Paisa and check that it loaded your existing config and data.</li>
+</ol>
+<p>To run as root with the <strong>new layout</strong>, add <code>--user 0:0</code> (Compose: <code>user: "0:0"</code>). To temporarily keep the <strong>old layout</strong> too, use the old mount destination and restore the working directory and environment:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>run<span class="w"> </span>--user<span class="w"> </span><span class="m">0</span>:0<span class="w"> </span>--workdir<span class="w"> </span>/root<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>-e<span class="w"> </span><span class="nv">HOME</span><span class="o">=</span>/root<span class="w"> </span>-e<span class="w"> </span><span class="nv">XDG_DOCUMENTS_DIR</span><span class="o">=</span>/root/Documents<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>--mount<span class="w"> </span><span class="nv">type</span><span class="o">=</span>bind,source<span class="o">=</span>/path/to/existing/paisa,target<span class="o">=</span>/root/Documents/paisa<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:7500:7500<span class="w"> </span>ananthakumaran/paisa:latest
+</span></code></pre></div>
+<p>In Compose, use the equivalent <code>user</code>, <code>working_dir</code>, <code>environment</code>, and <code>volumes</code> settings.</p>
 <h3 id="081-2026-10-05">0.8.1 (2026-10-05)<a class="headerlink" href="#081-2026-10-05" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Add System theme mode to the app and documentation, following your device's light/dark preference by default.</li>
@@ -2883,7 +2964,7 @@
 <li>Fix Beancount commodities containing digits and hledger forecast detection with automatic postings.</li>
 <li>Fix validation of nested journal includes, reject journal filenames with mismatched extensions, and support import columns beyond Z and locale-aware number formats.</li>
 </ul>
-<h4 id="breaking-changes">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes" title="Permanent link">&para;</a></h4>
+<h4 id="breaking-changes_1">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes_1" title="Permanent link">&para;</a></h4>
 <p><strong>Yahoo and Alpha Vantage users need to check their price settings.</strong>
 You now choose the currency in which prices are supplied, and add an
 exchange rate when it differs from the currency used in your reports.</p>
@@ -3026,7 +3107,7 @@ can stay unchanged. Keep any exchange rates already written in your journal.</p>
 <li>Remove retirement page (available under goals)</li>
 <li>Bug fixes</li>
 </ul>
-<h4 id="breaking-changes_1">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes_1" title="Permanent link">&para;</a></h4>
+<h4 id="breaking-changes_2">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes_2" title="Permanent link">&para;</a></h4>
 <p>Retirement page has been moved under goals. If you have used
 retirement, you need to setup a new <a href="https://paisa.fyi/reference/goals">retirement goal</a></p>
 <h3 id="056-2023-11-04">0.5.6 (2023-11-04)<a class="headerlink" href="#056-2023-11-04" title="Permanent link">&para;</a></h3>
@@ -3056,7 +3137,7 @@ retirement, you need to setup a new <a href="https://paisa.fyi/reference/goals">
 <li>Move import templates to configuration file</li>
 <li>Bug fixes</li>
 </ul>
-<h4 id="breaking-changes_2">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes_2" title="Permanent link">&para;</a></h4>
+<h4 id="breaking-changes_3">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes_3" title="Permanent link">&para;</a></h4>
 <p>User's custom import templates used to be stored in Database, which is
 a bad idea in hindsight. It's being moved to the configuration
 file. With this change, all the data in paisa.db would be transient
@@ -3072,19 +3153,19 @@ get the data directly from the db file using the following query
 <li>Support password protected PDF on import page</li>
 <li>Bug fixes</li>
 </ul>
-<h4 id="breaking-changes_3">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes_3" title="Permanent link">&para;</a></h4>
+<h4 id="breaking-changes_4">Breaking Changes <img alt="🚨" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f6a8.svg" title=":rotating_light:" /><a class="headerlink" href="#breaking-changes_4" title="Permanent link">&para;</a></h4>
 <ul>
 <li>The structure of price code configuration has been updated to make
   it easier to add more price provider in the future. In addition to
   the code, the provider name also has to be added. Refer the
   <a href="https://paisa.fyi/reference/config/">config</a> documentation for more details</li>
 </ul>
-<div class="language-diff highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="w"> </span>    type: mutualfund
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gd">-    code: 122639</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gi">+    price:</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gi">+      provider: in-mfapi</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="gi">+      code: 122639</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w"> </span>    harvest: 365
+<div class="language-diff highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="w"> </span>    type: mutualfund
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="gd">-    code: 122639</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="gi">+    price:</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="gi">+      provider: in-mfapi</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="gi">+      code: 122639</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w"> </span>    harvest: 365
 </span></code></pre></div>
 <h3 id="050-2023-09-16">0.5.0 (2023-09-16)<a class="headerlink" href="#050-2023-09-16" title="Permanent link">&para;</a></h3>
 <ul>

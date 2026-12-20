@@ -2,8 +2,13 @@
 
 ### Unreleased
 
+### 0.8.2 (2026-12-20)
+
 * Fix first-run setup emptying an existing `main.ledger` when `paisa.yaml` is missing.
 * Let users create the configured journal from the editor when no journal files exist. ([#372](https://github.com/ananthakumaran/paisa/issues/372))
+* Show amounts on both sides of the monthly and yearly expense timelines.
+* Fix JavaScript dialogs in the macOS desktop app. ([#376](https://github.com/ananthakumaran/paisa/issues/376))
+* Add a [Docker Compose example](https://paisa.fyi/getting-started/installation/#docker) to the installation guide.
 
 #### Breaking Changes :rotating_light:
 

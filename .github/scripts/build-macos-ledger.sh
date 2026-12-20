@@ -37,7 +37,7 @@ tar -xJf "boost-$boost_version-b2-nodocs.tar.xz"
   export HOME="$work/boost-home" # Ignore user-config.jam.
   ./bootstrap.sh --with-toolset=clang --with-libraries=date_time,filesystem,iostreams,regex,test,nowide --prefix="$boost_prefix"
   # Do not pick up ICU or compression libraries from the build machine.
-  ./b2 -j "$jobs" --layout=system --disable-icu -sNO_COMPRESSION=1 \
+  ./b2 -d0 -j "$jobs" --layout=system --disable-icu -sNO_COMPRESSION=1 \
     toolset=clang target-os=darwin variant=release link=static threading=multi cxxstd=17 install
 )
 

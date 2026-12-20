@@ -21,11 +21,8 @@ jobs:
         go-version: '1.26.6'
     - run: |
         brew install --force --overwrite sqlite3 create-dmg
-        brew tap-new --no-git paisa/local
-        cp ledger.rb "$(brew --repository)/Library/Taps/paisa/homebrew-local/Formula/ledger.rb"
-        brew install --build-from-source --verbose paisa/local/ledger
-        "$(brew --prefix ledger)/bin/ledger" --version
-        cp "$(brew --prefix ledger)/bin/ledger" internal/binary/ledger
+        brew install gmp mpfr
+        bash .github/scripts/build-macos-ledger.sh internal/binary/ledger
         npm install
         npm run build
         go build

@@ -28,6 +28,8 @@
 
   export let modalOpen = false;
 
+  // one radio group per form instance, else cards share groups
+  const radioName = _.uniqueId("bool-");
   let open = depth < 1;
   $: title = _.startCase(key);
 
@@ -137,11 +139,11 @@
       <div class="field">
         <div class="control">
           <label class="radio">
-            <input value="yes" bind:group={value} type="radio" name="yes" />
+            <input value="yes" bind:group={value} type="radio" name={radioName} />
             Yes
           </label>
           <label class="radio">
-            <input value="no" bind:group={value} type="radio" name="no" />
+            <input value="no" bind:group={value} type="radio" name={radioName} />
             No
           </label>
         </div>

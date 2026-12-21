@@ -32,6 +32,12 @@ The above configuration can be done from the `More > Configuration`
 page. Expand the `Credit Cards` section and click
 :fontawesome-solid-circle-plus: icon to add a new one
 
+To close a card, set `closed: yes` (or toggle `closed` in the
+configuration page). A closed card stays in the list, greyed out and
+marked `Closed`, so its history is preserved. Optionally set
+`closed_date: "2026-03-15"` to show when. Closed cards show `Paid off`
+or `Outstanding` instead of an amount due.
+
 Once configured, the credit card will show up on the `Liabilities >
 Credit Cards` page. Paisa will automatically calculate and display
 various information like the amount due, payment due date, credit

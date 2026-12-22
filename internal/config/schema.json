@@ -986,7 +986,8 @@
                   "com-finbodhi-nps",
                   "com-finbodhi-sif",
                   "com-finbodhi-metal",
-                  "co-alphavantage"
+                  "co-alphavantage",
+                  "com-allratestoday"
                 ]
               },
               "code": {

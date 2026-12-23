@@ -108,6 +108,12 @@ func buildCreditCard(db *gorm.DB, creditCardConfig config.CreditCard, ps []posti
 	}
 }
 
+// dayOfMonth returns the given day of the month, or the last day if the month is shorter.
+func dayOfMonth(month time.Time, day int) time.Time {
+	lastDay := utils.EndOfMonth(month).Day()
+	return utils.BeginningOfMonth(month).AddDate(0, 0, min(day, lastDay)-1)
+}
+
 func computeBills(db *gorm.DB, creditCardConfig config.CreditCard, ps []posting.Posting, includePostings bool) []CreditCardBill {
 	bills := []CreditCardBill{}
 
@@ -119,19 +125,19 @@ func computeBills(db *gorm.DB, creditCardConfig config.CreditCard, ps []posting.
 	unpaidBill := 0
 
 	for _, month := range utils.SortedKeys(grouped) {
-		statementEndDate, err := time.ParseInLocation("2006-01", month, config.TimeZone())
+		statementMonth, err := time.ParseInLocation("2006-01", month, config.TimeZone())
 		if err != nil {
 			log.Fatal(err)
 		}
 
-		statementEndDate = statementEndDate.AddDate(0, 0, creditCardConfig.StatementEndDay-1)
-		statementStartDate := statementEndDate.AddDate(0, -1, 1)
+		statementEndDate := dayOfMonth(statementMonth, creditCardConfig.StatementEndDay)
+		statementStartDate := dayOfMonth(statementMonth.AddDate(0, -1, 0), creditCardConfig.StatementEndDay).AddDate(0, 0, 1)
 
 		var dueDate time.Time
 		if creditCardConfig.StatementEndDay < creditCardConfig.DueDay {
-			dueDate = utils.BeginningOfMonth(statementEndDate).AddDate(0, 0, creditCardConfig.DueDay-1)
+			dueDate = dayOfMonth(statementMonth, creditCardConfig.DueDay)
 		} else {
-			dueDate = utils.BeginningOfMonth(statementEndDate).AddDate(0, 1, creditCardConfig.DueDay-1)
+			dueDate = dayOfMonth(statementMonth.AddDate(0, 1, 0), creditCardConfig.DueDay)
 		}
 
 		bill := CreditCardBill{

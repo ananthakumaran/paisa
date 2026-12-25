@@ -16,9 +16,10 @@ import (
 )
 
 // A sale with realized capital gains adds an Income:CapitalGains posting
-// denominated in the default currency to the breakdown's postings. That
-// posting must not wipe out the units accumulated from earlier purchases:
-// buy 10, sell 5 (with capital gains), buy 2 leaves 7 units.
+// to the breakdown's postings. That posting must not affect the units
+// accumulated from earlier purchases, whether the gain is denominated in
+// the default currency or another one: buy 10, sell 5 (with capital
+// gains), buy 2 leaves 7 units.
 func TestComputeBreakdownBalanceUnitsWithCapitalGains(t *testing.T) {
 	require.NoError(t, config.LoadConfig([]byte(
 		`{"journal_path":"main.ledger","db_path":"paisa.db","default_currency":"EUR","time_zone":"UTC"}`), ""))
@@ -35,18 +36,20 @@ func TestComputeBreakdownBalanceUnitsWithCapitalGains(t *testing.T) {
 
 	account := "Assets:Equity:Stock:TestStock"
 	date := time.Date(2022, 1, 2, 0, 0, 0, 0, time.UTC)
-	postings := []posting.Posting{
-		{Date: date, Account: account, Commodity: "TEST_STOCK",
-			Quantity: decimal.NewFromInt(10), Amount: decimal.NewFromInt(100)},
-		{Date: date.AddDate(0, 1, 0), Account: account, Commodity: "TEST_STOCK",
-			Quantity: decimal.NewFromInt(-5), Amount: decimal.NewFromInt(-60)},
-		{Date: date.AddDate(0, 1, 0), Account: "Income:CapitalGains:Equity:Stock:TestStock", Commodity: "EUR",
-			Quantity: decimal.NewFromInt(-10), Amount: decimal.NewFromInt(-10)},
-		{Date: date.AddDate(0, 2, 0), Account: account, Commodity: "TEST_STOCK",
-			Quantity: decimal.NewFromInt(2), Amount: decimal.NewFromInt(26)},
-	}
+	for _, gainCommodity := range []string{"EUR", "USD"} {
+		postings := []posting.Posting{
+			{Date: date, Account: account, Commodity: "TEST_STOCK",
+				Quantity: decimal.NewFromInt(10), Amount: decimal.NewFromInt(100)},
+			{Date: date.AddDate(0, 1, 0), Account: account, Commodity: "TEST_STOCK",
+				Quantity: decimal.NewFromInt(-5), Amount: decimal.NewFromInt(-60)},
+			{Date: date.AddDate(0, 1, 0), Account: "Income:CapitalGains:Equity:Stock:TestStock", Commodity: gainCommodity,
+				Quantity: decimal.NewFromInt(-10), Amount: decimal.NewFromInt(-10)},
+			{Date: date.AddDate(0, 2, 0), Account: account, Commodity: "TEST_STOCK",
+				Quantity: decimal.NewFromInt(2), Amount: decimal.NewFromInt(26)},
+		}
 
-	breakdown := ComputeBreakdown(db, postings, true, account)
-	require.True(t, breakdown.BalanceUnits.Equal(decimal.NewFromInt(7)),
-		"expected 7 balance units, got %s", breakdown.BalanceUnits)
+		breakdown := ComputeBreakdown(db, postings, true, account)
+		require.True(t, breakdown.BalanceUnits.Equal(decimal.NewFromInt(7)),
+			"gain in %s: expected 7 balance units, got %s", gainCommodity, breakdown.BalanceUnits)
+	}
 }

@@ -101,7 +101,7 @@ func ComputeBreakdown(db *gorm.DB, ps []posting.Posting, leaf bool, group string
 			if !utils.IsCurrency(p.Commodity) {
 				return acc.Add(p.Quantity)
 			}
-			return decimal.Zero
+			return acc
 		}, decimal.Zero)
 	}
 

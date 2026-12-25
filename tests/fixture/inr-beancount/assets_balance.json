@@ -71,7 +71,7 @@
       "investmentAmount": 10000,
       "withdrawalAmount": 10027.3,
       "marketAmount": 0,
-      "balanceUnits": -100,
+      "balanceUnits": 0,
       "latestPrice": 0,
       "xirr": 170.5,
       "gainAmount": 27.3,

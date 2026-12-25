@@ -96,12 +96,12 @@ func ComputeBreakdown(db *gorm.DB, ps []posting.Posting, leaf bool, group string
 	})
 	marketAmount := accounting.CurrentBalance(psWithoutCapitalGains)
 	var balanceUnits decimal.Decimal
-	if leaf {
-		balanceUnits = lo.Reduce(ps, func(acc decimal.Decimal, p posting.Posting, _ int) decimal.Decimal {
+	if leaf && !utils.IsCheckingAccount(group) {
+		balanceUnits = lo.Reduce(psWithoutCapitalGains, func(acc decimal.Decimal, p posting.Posting, _ int) decimal.Decimal {
 			if !utils.IsCurrency(p.Commodity) {
 				return acc.Add(p.Quantity)
 			}
-			return decimal.Zero
+			return acc
 		}, decimal.Zero)
 	}
 

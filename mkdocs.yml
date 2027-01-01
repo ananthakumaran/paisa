@@ -122,7 +122,7 @@ extra_css:
   - stylesheets/extra.css
 
 copyright: |
-  Copyright © 2022 - 2026 Anantha Kumaran <br \> <a href="#__consent">Change cookie settings</a>
+  Copyright © 2022 - 2027 Anantha Kumaran <br \> <a href="#__consent">Change cookie settings</a>
 extra:
   social:
     - icon: fontawesome/brands/github
